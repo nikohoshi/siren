@@ -7,6 +7,9 @@
 
 package com.metrolist.shared.ui.screens
 
+import com.metrolist.shared.generated.resources.nikohoshi_lockup
+import com.metrolist.shared.generated.resources.siren_logo
+import org.jetbrains.compose.resources.painterResource
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -215,6 +218,16 @@ fun AboutScreen(
                 onOpenLink = openCommunityLink,
             )
 
+            // Siren: who forked it, links to nikohoshi.com
+            Text("Forked by", style = MaterialTheme.typography.titleMedium, color = colorScheme.onSurfaceVariant)
+            Image(
+                painter = painterResource(Res.drawable.nikohoshi_lockup),
+                contentDescription = "Nikohoshi",
+                modifier = Modifier.fillMaxWidth(0.75f).clickable { runCatching { uriHandler.openUri("https://nikohoshi.com") } },
+            )
+            Text("Based on Metrolist", style = MaterialTheme.typography.titleMedium, color = colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 8.dp))
+
             CollaboratorsList(
                 contributors = listOf(AboutContributors.lead),
                 text = text,
@@ -301,7 +314,7 @@ private fun AppHeaderCard(
 ) {
     Card(
         shape = RoundedCornerShape(28.dp),
-        colors = CardDefaults.cardColors(containerColor = colorScheme.surfaceContainer),
+        colors = CardDefaults.cardColors(containerColor = Color(0xFF050505)),
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column(
@@ -309,30 +322,20 @@ private fun AppHeaderCard(
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .logoStripes(logo, colorScheme.primary.copy(alpha = 0.08f))
                     .padding(horizontal = 24.dp, vertical = 28.dp),
         ) {
-            Surface(
-                onClick = onLogoClick,
-                shape = RoundedCornerShape(28.dp),
-                color = colorScheme.primaryContainer,
-                modifier = Modifier.size(112.dp),
-            ) {
-                Image(
-                    painter = logo,
-                    contentDescription = stringResource(Res.string.app_name),
-                    colorFilter = ColorFilter.tint(colorScheme.onPrimaryContainer, BlendMode.SrcIn),
-                    modifier = Modifier.padding(12.dp),
-                )
-            }
-
-            Spacer(Modifier.height(16.dp))
-
+            // Siren: the Siren logo (figure + wordmark) replaces the app icon and name
+            Image(
+                painter = painterResource(Res.drawable.siren_logo),
+                contentDescription = stringResource(Res.string.app_name),
+                modifier = Modifier.height(150.dp).clickable(onClick = onLogoClick),
+            )
+            Spacer(Modifier.height(10.dp))
+            // Siren: maker line; Metrolist credits stay below (GPL-3.0)
             Text(
-                text = appName.ifBlank { stringResource(Res.string.app_name) },
-                style = MaterialTheme.typography.headlineLarge,
-                fontWeight = FontWeight.Bold,
-                color = colorScheme.onSurface,
+                text = "by Nikohoshi · based on Metrolist",
+                style = MaterialTheme.typography.bodyMedium,
+                color = colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
             )
 

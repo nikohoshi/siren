@@ -7,6 +7,7 @@
 
 package com.metrolist.shared.ui.player
 
+import com.metrolist.shared.ui.components.sliders.isJogWheel
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
@@ -508,6 +509,7 @@ internal fun TabletPlayerContent(
                             )
                             Spacer(modifier = Modifier.height(sectionGap))
 
+                            val wheelHoldsControls = Settings.shared.sliderStyle.isJogWheel && !uiState.isLive && !isListenTogetherGuest
                             Column(
                                 modifier =
                                     Modifier
@@ -525,11 +527,21 @@ internal fun TabletPlayerContent(
                                     progressColor = textBackgroundColor.takeIf { playerType == PlayerType.CLASSIC },
                                     timerTextStyle = MaterialTheme.typography.labelLarge,
                                     isLive = uiState.isLive,
+                                    onTogglePlay = if (wheelHoldsControls) ({ viewModel.togglePlayPause() }) else null,
+                                    onPrevious = {
+                                        hapticManager.perform(HapticEvent.PRESS)
+                                        viewModel.previous()
+                                    },
+                                    onNext = {
+                                        hapticManager.perform(HapticEvent.PRESS)
+                                        viewModel.next()
+                                    },
                                 )
 
                                 Spacer(modifier = Modifier.height(if (compactHeight) 4.dp else 8.dp))
 
-                                if (!isListenTogetherGuest) {
+                                // Siren: the jog wheel already holds play/prev/next.
+                                if (!isListenTogetherGuest && !wheelHoldsControls) {
                                     if (playerType == PlayerType.VINTAGE || playerType == PlayerType.CLASSIC) {
                                         VintagePlayerControls(
                                             playPauseFocusRequester = playPauseFocusRequester,
@@ -1433,6 +1445,8 @@ internal fun LandscapePlayerContent(
                             }
                         }
 
+                        // Siren: a jog wheel carries play/prev/next itself, so the standard row hides.
+                        val wheelHoldsControls = Settings.shared.sliderStyle.isJogWheel && !uiState.isLive && !isListenTogetherGuest
                         val progressAndControls: @Composable ColumnScope.() -> Unit = {
                             Spacer(modifier = Modifier.height(if (compactHeight) 8.dp else 16.dp))
 
@@ -1447,6 +1461,15 @@ internal fun LandscapePlayerContent(
                                 progressColor = controlsColor.takeIf { isClassic },
                                 timerTextStyle = MaterialTheme.typography.labelLarge,
                                 isLive = uiState.isLive,
+                                onTogglePlay = if (wheelHoldsControls) ({ viewModel.togglePlayPause() }) else null,
+                                onPrevious = {
+                                    hapticManager.perform(HapticEvent.PRESS)
+                                    viewModel.previous()
+                                },
+                                onNext = {
+                                    hapticManager.perform(HapticEvent.PRESS)
+                                    viewModel.next()
+                                },
                             )
 
                             if (centerControls) {
@@ -1457,7 +1480,7 @@ internal fun LandscapePlayerContent(
                             if (isTv) Spacer(modifier = Modifier.height(2.dp))
 
                             AnimatedVisibility(
-                                visible = controlsVisible,
+                                visible = controlsVisible && !wheelHoldsControls,
                                 enter = expandVertically() + fadeIn(),
                                 exit = shrinkVertically() + fadeOut(),
                                 modifier = Modifier.fillMaxWidth(),

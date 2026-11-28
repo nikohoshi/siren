@@ -51,6 +51,9 @@ import com.metrolist.android.listentogether.AndroidListenTogetherManager
 import com.metrolist.android.locale.AppLocale
 import com.metrolist.android.onboarding.OnboardingDestination
 import com.metrolist.android.onboarding.OnboardingScreen
+import com.metrolist.android.ui.siren.onboarding.SirenOnboardingScreen
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import com.metrolist.android.playback.PlayerConnection
 import com.metrolist.android.playback.playbackAudioQuality
 import com.metrolist.android.playback.prefetchIncomingAudio
@@ -198,6 +201,9 @@ class MainActivity : ComponentActivity() {
         WindowCompat.getInsetsController(window, window.decorView).apply {
             isAppearanceLightStatusBars = lightSystemBars
             isAppearanceLightNavigationBars = lightSystemBars
+            // Siren v2: true immersive, bars come back only on an edge swipe.
+            systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            hide(WindowInsetsCompat.Type.systemBars())
         }
         if (waitingForRestore) {
             setContent {
@@ -325,21 +331,26 @@ class MainActivity : ComponentActivity() {
                     } else {
                         val tvDevice = remember { isAndroidTv() }
                         CompositionLocalProvider(LocalIsTv provides tvDevice) {
-                            MetrolistTheme {
+                            // Siren: onboarding uses the brand theme, not wallpaper colours.
+                            val finish = { sendCrashReports: Boolean, destination: OnboardingDestination ->
+                                app.completeOnboarding(sendCrashReports)
+                                incomingIntentState.value =
+                                    when (destination) {
+                                        OnboardingDestination.HOME -> incomingIntentState.value
+                                        OnboardingDestination.LOGIN -> Intent(ACTION_LOGIN)
+                                        OnboardingDestination.BACKUP_RESTORE -> Intent(ACTION_BACKUP_RESTORE)
+                                    }
+                                prepareIncomingPlayback()
+                                onboardingComplete = true
+                            }
+                            // Siren v2: bespoke entry; old flow only when a legacy library must be migrated.
+                            if (!app.hadLegacyInstallationAtStartup) {
+                                SirenOnboardingScreen { destination -> finish(false, destination) }
+                            } else MetrolistTheme(darkTheme = true, pureBlack = true, dynamicColor = false) {
                                 OnboardingScreen(
                                     migration = app.legacyInstallMigration,
                                     hasLegacyInstallationOverride = app.hadLegacyInstallationAtStartup,
-                                    onComplete = { sendCrashReports, destination ->
-                                        app.completeOnboarding(sendCrashReports)
-                                        incomingIntentState.value =
-                                            when (destination) {
-                                                OnboardingDestination.HOME -> incomingIntentState.value
-                                                OnboardingDestination.LOGIN -> Intent(ACTION_LOGIN)
-                                                OnboardingDestination.BACKUP_RESTORE -> Intent(ACTION_BACKUP_RESTORE)
-                                            }
-                                        prepareIncomingPlayback()
-                                        onboardingComplete = true
-                                    },
+                                    onComplete = finish,
                                 )
                             }
                         }

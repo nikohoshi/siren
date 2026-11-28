@@ -224,10 +224,11 @@ fun LibraryScreen(
     var showNewPlaylistMenu by remember { mutableStateOf(false) }
     var selectedFilter by
         remember {
-            mutableStateOf(
+            mutableStateOf<LibraryFilter?>(
                 when (Settings.shared.initialLibraryFilter()) {
+                    // Siren v2: Library opens on Songs (Playlists is the second chip)
                     LibraryFilterType.DEFAULT, LibraryFilterType.ALL -> {
-                        null
+                        LibraryFilter.TRACKS
                     }
 
                     LibraryFilterType.TRACKS -> {
@@ -482,6 +483,11 @@ fun LibraryScreen(
             }
         } else {
             LibraryContent(
+                onAddPlaylist = {
+                    remoteCreationAvailable = GlobalYouTubeRepository.instance.canManagePlaylists()
+                    createLocally = !remoteCreationAvailable
+                    showCreateDialog = true
+                },
                 presentation = viewModel.presentation,
                 text = libraryContentText(),
                 items = uiState.items,
@@ -798,43 +804,7 @@ fun LibraryScreen(
             ) { content() }
         }
 
-        ScrollingAddButton(
-            label = stringResource(Res.string.new_playlist),
-            onClick = { showNewPlaylistMenu = true },
-            state = rememberScrollingFabState(activeLibraryGridState),
-            modifier =
-                Modifier
-                    .align(Alignment.BottomEnd)
-                    .padding(end = 16.dp, bottom = floatingActionsBottomInset.value + 16.dp),
-        ) {
-            FabMenuPopup(
-                expanded = rootActive && showNewPlaylistMenu,
-                onDismissRequest = { showNewPlaylistMenu = false },
-            ) {
-                DropdownMenuGroup(shapes = MenuDefaults.groupShape(0, 1)) {
-                    DropdownMenuItem(
-                        modifier = Modifier.tvFocusHighlight(groupedMenuItemShapes(0, 2).shape).navigationPopupSource(),
-                        text = { Text(stringResource(Res.string.create_playlist)) },
-                        shape = groupedMenuItemShapes(0, 2).shape,
-                        onClick = {
-                            showNewPlaylistMenu = false
-                            remoteCreationAvailable = GlobalYouTubeRepository.instance.canManagePlaylists()
-                            createLocally = !remoteCreationAvailable
-                            showCreateDialog = true
-                        },
-                    )
-                    DropdownMenuItem(
-                        modifier = Modifier.tvFocusHighlight(groupedMenuItemShapes(1, 2).shape),
-                        text = { Text(stringResource(Res.string.import_playlist)) },
-                        shape = groupedMenuItemShapes(1, 2).shape,
-                        onClick = {
-                            showNewPlaylistMenu = false
-                            onNavigateToPlaylistImport()
-                        },
-                    )
-                }
-            }
-        }
+        // Siren: no floating New playlist button; the + sits next to the chips
     }
 
     PopupVisibility(visible = rootActive && showCreateDialog) {

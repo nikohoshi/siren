@@ -48,6 +48,13 @@ enum class SliderStyle {
     SQUIGGLY,
     LINEAR,
     LINEAR_WAVY,
+
+    // Siren jog wheels: the ring itself turns with the song and scrubs by touch.
+    JOG_NEEDLE,
+    JOG_BEZEL,
+    JOG_WAVEFORM,
+    JOG_VINYL,
+    JOG_THUMB,
 }
 
 enum class PlayerThumbnailStyle {

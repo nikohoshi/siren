@@ -340,10 +340,10 @@ class Settings(
     var knownUploadIdsJson by preference(KnownUploadIdsJsonKey, "")
     var hasNewUploads by preference(HasNewUploadsKey, false)
 
-    var materialYouEnabled by preference(true)
+    var materialYouEnabled by preference(false)
     var uiEnhancements by preference(true)
-    var dynamicTheme by preference(true)
-    var themeMode by preference(ThemeMode.AUTO)
+    var dynamicTheme by preference(false)
+    var themeMode by preference(ThemeMode.PURE_BLACK)
     var autoPureBlack by preference(AutoPureBlackKey, false)
     var selectedThemeColor by preference(0L)
     var themePaletteStyle by preference(ThemePaletteStyle.TONAL_SPOT)
@@ -389,7 +389,7 @@ class Settings(
     val isPlayerCastButtonVisible: Boolean
         get() = castEnabled && showPlayerCastButton
     var playerBackgroundStyle by preference(PlayerBackgroundStyle.SOLID)
-    var sliderStyle by preference(SliderStyle.DEFAULT)
+    var sliderStyle by preference(SliderStyle.JOG_NEEDLE)
     var sliderTrackThicknessDp by preference(SliderTrackThicknessDpKey, 5f)
     var playbackSpeed by preference(PlaybackSpeedKey, 1f)
     var playbackPitch by preference(PlaybackPitchKey, 1f)
@@ -495,6 +495,9 @@ class Settings(
     var subtitleTextSize by preference(16f)
     var lyricsClickToSeek by preference(true)
     var showLyricsOnPlayer by preference(ShowLyricsOnPlayerKey, false)
+
+    /** Siren: animate the topography background (off = static pattern, no ongoing GPU/battery cost). */
+    var sirenAnimatedBackground by preference(true)
     var lyricsActiveByRealTiming by preference(LyricsActiveByRealTimingKey, false)
     var lyricsProgressiveBlur by preference(LyricsProgressiveBlurKey, false)
 

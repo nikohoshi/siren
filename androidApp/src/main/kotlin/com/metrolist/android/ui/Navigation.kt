@@ -1,5 +1,7 @@
 package com.metrolist.android.ui
 
+import com.metrolist.android.ui.siren.sirenTopography
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -202,7 +204,8 @@ fun MetrolistNavigationScaffold(
                 if (shouldScrollToTop) onScrollToTop(screen)
             }
         },
-        modifier = modifier.background(containerColor),
+        // Siren v2: one seamless ambient ground behind top bar, content and nav bar.
+        modifier = modifier.then(Modifier.sirenTopography()),
         navigationVisible = navigationVisible,
         floatingNavigation = useFloatingNavigation,
         onFloatingNavigationOccupiedHeightChanged = onFloatingNavigationOccupiedHeightChanged,

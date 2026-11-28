@@ -80,7 +80,9 @@ import com.metrolist.shared.ui.components.ExpressiveSwitch
 import com.metrolist.shared.ui.components.ReorderMenu
 import com.metrolist.shared.ui.components.focusOutline
 import com.metrolist.shared.ui.components.singleLineMarquee
+import com.metrolist.shared.ui.components.sliders.JogWheel
 import com.metrolist.shared.ui.components.sliders.PlaybackProgressSlider
+import com.metrolist.shared.ui.components.sliders.isJogWheel
 import com.metrolist.shared.ui.haptics.HapticEvent
 import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
 import com.metrolist.shared.ui.icons.MetrolistIcons
@@ -410,6 +412,11 @@ internal fun sliderStyleChoices(): List<SettingsChoice> =
             stringResource(Res.string.squiggly),
             preview = { SliderStylePreview(SliderStyle.SQUIGGLY) },
         ),
+        SettingsChoice(SliderStyle.JOG_NEEDLE.name, stringResource(Res.string.jog_needle), preview = { SliderStylePreview(SliderStyle.JOG_NEEDLE) }),
+        SettingsChoice(SliderStyle.JOG_BEZEL.name, stringResource(Res.string.jog_bezel), preview = { SliderStylePreview(SliderStyle.JOG_BEZEL) }),
+        SettingsChoice(SliderStyle.JOG_WAVEFORM.name, stringResource(Res.string.jog_waveform), preview = { SliderStylePreview(SliderStyle.JOG_WAVEFORM) }),
+        SettingsChoice(SliderStyle.JOG_VINYL.name, stringResource(Res.string.jog_vinyl), preview = { SliderStylePreview(SliderStyle.JOG_VINYL) }),
+        SettingsChoice(SliderStyle.JOG_THUMB.name, stringResource(Res.string.jog_thumb), preview = { SliderStylePreview(SliderStyle.JOG_THUMB) }),
     )
 
 @Composable
@@ -418,6 +425,18 @@ internal fun SliderStylePreview(
     modifier: Modifier = Modifier.width(72.dp),
     trackThicknessDp: Float = Settings.shared.sliderTrackThicknessDp,
 ) {
+    if (style.isJogWheel) {
+        JogWheel(
+            style = style,
+            positionMs = { 92_000L },
+            durationMs = 224_000L,
+            enabled = false,
+            onScrub = {},
+            onScrubFinished = {},
+            modifier = modifier.clearAndSetSemantics {},
+        )
+        return
+    }
     val defaultColors = SliderDefaults.colors()
     val colors =
         SliderDefaults.colors(

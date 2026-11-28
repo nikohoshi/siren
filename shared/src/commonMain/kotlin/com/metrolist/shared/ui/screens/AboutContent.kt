@@ -7,6 +7,8 @@
 
 package com.metrolist.shared.ui.screens
 
+import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -304,22 +306,30 @@ internal fun CommunitySection(
     text: AboutScreenText,
     onOpenLink: (AboutCommunityLink) -> Unit,
 ) {
-    PlayerMenuPrimaryActions(
-        actions =
-            aboutCommunityLinks.map { link ->
-                PlayerMenuAction(
-                    icon =
-                        when (link.kind) {
-                            AboutCommunityLinkKind.DISCORD -> MetrolistIconsBrand.Discord
-                            AboutCommunityLinkKind.TELEGRAM -> MetrolistIconsBrand.Telegram
-                            AboutCommunityLinkKind.REPOSITORY -> MetrolistIconsBrand.Github
-                            AboutCommunityLinkKind.LICENSE -> MetrolistIcons.Outlined.Info
-                        },
-                    title = text.communityLabel(link.kind),
-                    onClick = { onOpenLink(link) },
+    // Siren: Metrolist team links as small pills
+    androidx.compose.foundation.layout.Row(
+        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        aboutCommunityLinks.filter { it.kind != AboutCommunityLinkKind.LICENSE }.forEach { link ->
+            androidx.compose.foundation.layout.Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(20.dp))
+                    .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                    .clickable { onOpenLink(link) }.padding(horizontal = 12.dp, vertical = 8.dp),
+            ) {
+                Icon(
+                    when (link.kind) {
+                        AboutCommunityLinkKind.DISCORD -> MetrolistIconsBrand.Discord
+                        AboutCommunityLinkKind.TELEGRAM -> MetrolistIconsBrand.Telegram
+                        else -> MetrolistIconsBrand.Github
+                    },
+                    contentDescription = null, modifier = Modifier.size(16.dp),
                 )
-            },
-    )
+                Text(text.communityLabel(link.kind), fontSize = 12.sp, modifier = Modifier.padding(start = 8.dp))
+            }
+        }
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

@@ -707,8 +707,9 @@ class LibraryViewModel(
                 .orEmpty()
                 .associateBy { it.playlistId }
         val previews =
+            // Siren: previews for every playlist (the Library stack shows covers of songs inside it);
+            // the mosaic artwork elsewhere still only reads them for local playlists.
             playlistEntities
-                .filter { it.isLocal || it.browseId == null }
                 .map { it.id }
                 .let { dao.playlistPreviewThumbnails(it) }
                 .groupBy({ it.playlistId }, { it.thumbnailUrl })
@@ -746,7 +747,7 @@ class LibraryViewModel(
             }
         val downloadDates = downloadedSongDates?.first()
         val songs =
-            dao.songsByCreateDateAsc().first().filterNot { it.song.isEpisode }.map { song ->
+            dao.songsInLibraryOrPlaylists().first().filterNot { it.song.isEpisode }.map { song ->
                 val item = song.toSongItem()
                 item.copy(
                     downloadedAt = if (downloadDates != null) downloadDates[song.id] else item.downloadedAt,

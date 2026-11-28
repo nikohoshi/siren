@@ -204,15 +204,10 @@ class AndroidPlayerPlatform(
         DisposableEffect(hostView, hideSystemBars) {
             val window = activity?.window ?: return@DisposableEffect onDispose {}
             val insetsController = WindowCompat.getInsetsController(window, hostView)
-            if (hideSystemBars) {
-                insetsController.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-                insetsController.hide(WindowInsetsCompat.Type.systemBars())
-            } else {
-                insetsController.show(WindowInsetsCompat.Type.systemBars())
-            }
-            onDispose {
-                if (hideSystemBars) insetsController.show(WindowInsetsCompat.Type.systemBars())
-            }
+            // Siren v2: always immersive; bars only appear transiently on an edge swipe.
+            insetsController.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            insetsController.hide(WindowInsetsCompat.Type.systemBars())
+            onDispose {}
         }
     }
 

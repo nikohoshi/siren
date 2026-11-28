@@ -13,6 +13,10 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.draw.rotate
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -413,7 +417,7 @@ fun LazyListScope.renderHomeShelves(
     isWide: Boolean = false,
     onPlaySongs: ((List<SongItem>) -> Unit)? = null,
 ) {
-    shelves.forEach { shelf ->
+    shelves.forEachIndexed { shelfIndex, shelf ->
         shelf.chipTitle?.let { title ->
             item(key = "${shelf.key}_chip_header", contentType = "home_chip_header") {
                 Box(
@@ -463,6 +467,7 @@ fun LazyListScope.renderHomeShelves(
                             isItemEnabled,
                             isWide,
                             onPlaySongs,
+                            number = shelfIndex + 1,
                         )
                     }
                 }
@@ -498,7 +503,7 @@ fun LazyListScope.renderHomeShelves(
                     }
                 }
             }
-            return@forEach
+            return@forEachIndexed
         }
         item(key = shelf.key, contentType = shelf.style) {
             Box(
@@ -515,6 +520,7 @@ fun LazyListScope.renderHomeShelves(
                 Box(modifier = if (isWide) Modifier.widthIn(max = 1400.dp).fillMaxWidth() else Modifier.fillMaxWidth()) {
                     HomeShelfTransition(shelf) { current ->
                         DefaultHomeShelf(
+                            number = shelfIndex + 1,
                             shelf = current,
                             shuffleLabel = shuffleLabel,
                             onItemClick = onItemClick,
@@ -549,6 +555,7 @@ fun LazyListScope.renderHomeShelves(
 @Composable
 internal fun DefaultHomeShelf(
     shelf: HomeShelf,
+    number: Int = 0,
     shuffleLabel: String,
     onItemClick: (YTItem) -> Unit,
     onVideoItemClick: (YTItem) -> Unit = onItemClick,
@@ -584,6 +591,7 @@ internal fun DefaultHomeShelf(
             isItemEnabled,
             isWide,
             onPlaySongs,
+            number = number,
         )
 
         if (isVideoShelf) {
@@ -686,9 +694,44 @@ private fun HomeShelfHeader(
     isItemEnabled: (YTItem) -> Boolean,
     isWide: Boolean,
     onPlaySongs: ((List<SongItem>) -> Unit)?,
+    number: Int = 0,
 ) {
     val songs = shelf.items.filterIsInstance<SongItem>().filter(isItemEnabled)
     val isLibraryAlbums = shelf.headerAction == HomeShelfHeaderAction.LIBRARY && shelf.browseId?.startsWith("FEmusic_library") == true
+    val headerClick: (() -> Unit)? =
+        if (shelf.items.isNotEmpty() || shelf.headerAction == HomeShelfHeaderAction.BROWSE || isLibraryAlbums) {
+            when (shelf.headerNavigationAction(onLocalShelfClick != null)) {
+                HomeShelfHeaderAction.BROWSE -> {
+                    shelf.browseId?.takeIf(String::isNotBlank)?.let { id ->
+                        { onItemClick(BrowseItem(id, shelf.title, params = shelf.params)) }
+                    }
+                }
+
+                HomeShelfHeaderAction.LIBRARY -> {
+                    onLibraryClick?.let { click -> { click(LibraryFilterType.ALBUMS.takeIf { isLibraryAlbums }) } }
+                }
+
+                HomeShelfHeaderAction.LOCAL -> {
+                    onLocalShelfClick?.let { click -> { click(shelf) } }
+                }
+
+                else -> {
+                    null
+                }
+            }
+        } else {
+            null
+        }
+    // Siren: every shelf gets the preview look: red number + small uppercase spaced label.
+    // Play-all / shuffle shelves start playback when the title is tapped.
+    val sirenClick = headerClick
+        ?: onPlaySongs?.takeIf { shelf.headerAction == HomeShelfHeaderAction.PLAY_ALL && songs.isNotEmpty() }?.let { p -> { p(songs) } }
+        ?: onShuffleSongs?.takeIf { shelf.headerAction == HomeShelfHeaderAction.SHUFFLE && songs.isNotEmpty() }?.let { p -> { p(songs) } }
+    if (true) {
+        SirenShelfTitle(shelf.headerTitle ?: shelf.title, sirenClick, Modifier.padding(horizontal = if (isWide) 24.dp else 16.dp), number)
+        Spacer(Modifier.height(10.dp))
+        return
+    }
     SectionTitle(
         title = shelf.headerTitle ?: shelf.title,
         label = shelf.label,
@@ -696,30 +739,7 @@ private fun HomeShelfHeader(
         isArtistEndpoint = shelf.headerArtistId != null,
         artworkSeed = shelf.headerArtistId.orEmpty(),
         modifier = Modifier.padding(horizontal = if (isWide) 24.dp else 16.dp),
-        onClick =
-            if (shelf.items.isNotEmpty() || shelf.headerAction == HomeShelfHeaderAction.BROWSE || isLibraryAlbums) {
-                when (shelf.headerNavigationAction(onLocalShelfClick != null)) {
-                    HomeShelfHeaderAction.BROWSE -> {
-                        shelf.browseId?.takeIf(String::isNotBlank)?.let { id ->
-                            { onItemClick(BrowseItem(id, shelf.title, params = shelf.params)) }
-                        }
-                    }
-
-                    HomeShelfHeaderAction.LIBRARY -> {
-                        onLibraryClick?.let { click -> { click(LibraryFilterType.ALBUMS.takeIf { isLibraryAlbums }) } }
-                    }
-
-                    HomeShelfHeaderAction.LOCAL -> {
-                        onLocalShelfClick?.let { click -> { click(shelf) } }
-                    }
-
-                    else -> {
-                        null
-                    }
-                }
-            } else {
-                null
-            },
+        onClick = headerClick,
         playAllLabel = stringResource(Res.string.artist_play_all),
         onPlayAllClick =
             onPlaySongs?.takeIf { shelf.headerAction == HomeShelfHeaderAction.PLAY_ALL && songs.isNotEmpty() }?.let { play ->
@@ -1185,3 +1205,26 @@ internal fun homeCardSubtitle(item: YTItem): String? =
             null
         }
     }?.takeIf(String::isNotBlank)
+
+@Composable
+private fun SirenShelfTitle(title: String, onClick: (() -> Unit)?, modifier: Modifier = Modifier, number: Int = 0) {
+    androidx.compose.foundation.layout.Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = modifier.fillMaxWidth().padding(top = 18.dp)
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
+    ) {
+        Text(number.toString().padStart(2, '0'), color = androidx.compose.ui.graphics.Color(0xFFE0323F), fontSize = 11.sp, letterSpacing = 1.sp,
+            fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
+        Text(
+            title.uppercase(),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            fontSize = 11.sp,
+            letterSpacing = 2.6.sp,
+            fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+            maxLines = 1,
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+            modifier = Modifier.padding(start = 10.dp).weight(1f),
+        )
+        if (onClick != null) Text("›", color = MaterialTheme.colorScheme.outline, fontSize = 16.sp)
+    }
+}

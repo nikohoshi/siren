@@ -373,7 +373,7 @@ fun MiniPlayer(
                     onSkipPrevious = { playerConnection.skipToPrevious() },
                 ),
     ) {
-        if (isExpressiveMiniPlayer) {
+        if (isExpressiveMiniPlayer && false) {   // Siren: always the card path, which draws the Siren mini player
             val database: MusicDatabase = koinInject()
             val artist = song.artists.firstOrNull { !it.id.isNullOrBlank() }
             val artistId = artist?.id
@@ -682,7 +682,7 @@ internal fun MiniPlayerCard(
         } else if (isModern) {
             modernMiniPlayerHeight(LocalDensity.current) / 2
         } else {
-            16.dp
+            MiniPlayerHeight / 2   // Siren: pill for every style
         }
 
     PlayerSheetSurface(
@@ -740,10 +740,10 @@ internal fun MiniPlayerCard(
                         }
                 },
         cornerRadius = cornerRadius,
-        elevation = 8.dp,
-        color = backgroundColor,
+        elevation = 0.dp,                 // Siren: the content draws its own slimmer bar, the record stands taller
+        color = Color.Transparent,
         border =
-            if (isModern) {
+            if (false) {
                 BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.3f))
             } else {
                 null
@@ -873,7 +873,7 @@ internal fun MiniPlayerCard(
                 showVideo = showVideo,
             )
 
-            if (!isModern && !useDesktopLayout) {
+            if (false && !isModern && !useDesktopLayout) {   // Siren: progress lives in the record ring, no bottom line
                 val progressColor = MaterialTheme.colorScheme.primary
                 Box(
                     modifier =
@@ -982,6 +982,19 @@ private fun MiniPlayerContent(
                     contentColor = secondaryContentColor,
                 )
             },
+        )
+    } else if (!isListenTogetherGuest && !showVideo) {
+        // Siren: one mini player look for every style, a small Deck
+        SirenMiniPlayerContent(
+            title = currentSong.title,
+            artist = currentSong.artists.joinToString { it.displayName },
+            artworkUrl = artworkUrl,
+            isPlaying = isPlaying,
+            progress = progress,
+            canSkipNext = canSkipNext,
+            onSkipNext = onSkipNext,
+            onTogglePlayPause = onTogglePlayPause,
+            modifier = modifier,
         )
     } else if (miniPlayerType == MiniPlayerType.MODERN) {
         ModernMiniPlayerContent(

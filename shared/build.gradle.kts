@@ -675,7 +675,15 @@ class RoomSchemaArgProvider(
     @get:PathSensitive(PathSensitivity.RELATIVE)
     val schemaDirectory: File,
 ) : CommandLineArgumentProvider {
-    override fun asArguments(): Iterable<String> = listOf("room.schemaLocation=${schemaDirectory.path}")
+    override fun asArguments(): Iterable<String> = listOf("room.schemaLocation=${spaceFree(schemaDirectory).path}")
+
+    // Siren: KSP rejects option values with spaces; point Room at a space-free junction (Windows only).
+    private fun spaceFree(dir: File): File {
+        if (!dir.path.contains(' ') || !System.getProperty("os.name").startsWith("Windows")) return dir
+        val link = File(System.getProperty("java.io.tmpdir"), "siren-room-schemas")
+        if (!link.exists()) ProcessBuilder("cmd", "/c", "mklink", "/J", link.path, dir.path).inheritIO().start().waitFor()
+        return link
+    }
 }
 
 ksp {

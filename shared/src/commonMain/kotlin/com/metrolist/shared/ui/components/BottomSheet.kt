@@ -358,7 +358,8 @@ fun BottomSheet(
                             ).createOutline(size, layoutDirection, this)
                         }
                     if (morphCollapsedContainer) {
-                        val color = if (style != null) lerp(style.color.copy(alpha = 1f), expandedColor, progress) else expandedColor
+                        // Siren: keep the collapsed card's own alpha so the glass mini player stays see-through.
+                        val color = if (style != null) lerp(style.color, expandedColor, progress) else expandedColor
                         drawOutline(outline, color)
                     }
                     // The graphicsLayer above already clips to this outline; clipping again doubles the path mask cost.

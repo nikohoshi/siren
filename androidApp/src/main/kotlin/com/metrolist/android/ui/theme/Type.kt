@@ -26,10 +26,12 @@ fun getAppTypography(): Typography {
     val appFont = Settings.shared.appFont
     val customFontFile = Settings.shared.androidCustomFontFile
     val activeFontId = Settings.shared.androidActiveFontId
-    val font by produceState<FontFamily>(FontFamily.Default, appFont, customFontFile, activeFontId) {
-        value = withContext(Dispatchers.IO) { resolveFontFamily(context, appFont, customFontFile, activeFontId) }
-    }
     val typography = MetrolistTypography()
+    // Siren: with no font chosen, keep the bundled Nikohoshi Daily from MetrolistTypography.
+    val sirenFont = typography.bodyLarge.fontFamily ?: FontFamily.Default
+    val font by produceState(sirenFont, appFont, customFontFile, activeFontId) {
+        value = withContext(Dispatchers.IO) { resolveFontFamily(context, appFont, customFontFile, activeFontId) } ?: sirenFont
+    }
 
     return Typography(
         fontFamily = font,
@@ -56,7 +58,7 @@ private fun resolveFontFamily(
     appFont: FontOption,
     customFontFile: String,
     activeFontId: String,
-): FontFamily {
+): FontFamily? {
     when (activeFontId) {
         QuickFontManager.SYSTEM_ID -> {
             return FontFamily.Default
@@ -84,5 +86,5 @@ private fun resolveFontFamily(
         if (customFont != FontFamily.Default) return customFont
     }
 
-    return FontFamily.Default
+    return null
 }

@@ -6,6 +6,7 @@
 package com.metrolist.shared.ui.player
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -39,7 +40,10 @@ import com.metrolist.shared.generated.resources.playback_position_time
 import com.metrolist.shared.playback.PendingSeekPosition
 import com.metrolist.shared.playback.interpolatePlaybackPosition
 import com.metrolist.shared.ui.components.LiveBadge
+import com.metrolist.shared.settings.Settings
+import com.metrolist.shared.ui.components.sliders.JogWheel
 import com.metrolist.shared.ui.components.sliders.PlaybackProgressSlider
+import com.metrolist.shared.ui.components.sliders.isJogWheel
 import com.metrolist.shared.ui.components.sliders.collectPlaybackDisplayState
 import com.metrolist.shared.ui.components.sliders.progressAtPixel
 import com.metrolist.shared.ui.components.sliders.rememberPendingSeekPosition
@@ -63,6 +67,10 @@ internal fun PlayerProgressSlider(
     progressColor: Color? = null,
     timerTextStyle: TextStyle = MaterialTheme.typography.labelMedium,
     isLive: Boolean = false,
+    // Siren: when set, a jog wheel shows play/prev/next inside the ring.
+    onTogglePlay: (() -> Unit)? = null,
+    onPrevious: () -> Unit = {},
+    onNext: () -> Unit = {},
 ) {
     val active = LocalPlayerContentActive.current
     val positionActive = LocalPlayerPositionActive.current
@@ -150,7 +158,53 @@ internal fun PlayerProgressSlider(
             stringResource(Res.string.playback_position_time, elapsedText, durationText)
         }
 
-    key(songId, isLive) {
+    val sliderStyle = Settings.shared.sliderStyle
+    if (sliderStyle.isJogWheel && !isLive) {
+        // Siren: the wheel at 84% width, centred, leaves room for a larger cover.
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { key(songId) {
+            JogWheel(
+                style = sliderStyle,
+                positionMs = {
+                    when {
+                        isDraggingSlider -> (sliderValue.toDouble() * duration).toLong()
+                        pendingSeek != null -> pendingSeek!!.targetMs
+                        else -> displayedPosition
+                    }
+                },
+                durationMs = duration,
+                enabled = canSeek && duration > 0L,
+                onScrub = { targetMs ->
+                    if (canSeek && duration > 0L) {
+                        pendingSeek = null
+                        isDraggingSlider = true
+                        sliderValue = (targetMs.toFloat() / duration).coerceIn(0f, 1f)
+                    }
+                },
+                onScrubFinished = {
+                    if (isDraggingSlider && canSeek && duration > 0L) {
+                        hapticManager.perform(HapticEvent.CONFIRM)
+                        val seek =
+                            PendingSeekPosition(
+                                targetMs = (sliderValue.coerceIn(0f, 1f).toDouble() * duration).toLong(),
+                                previousPositionMs = viewModel.currentPosition.value,
+                            )
+                        if (viewModel.seekTo(sliderValue, duration, songId)) pendingSeek = seek
+                    }
+                    isDraggingSlider = false
+                },
+                modifier =
+                    Modifier.fillMaxWidth(0.84f).semantics {
+                        contentDescription = positionLabel
+                        stateDescription = timeDescription
+                    },
+                seed = songId,
+                isPlaying = isPlaying,
+                onTogglePlay = onTogglePlay,
+                onPrevious = onPrevious,
+                onNext = onNext,
+            )
+        } }
+    } else key(songId, isLive) {
         PlaybackProgressSlider(
             modifier =
                 Modifier
@@ -222,7 +276,13 @@ internal fun PlayerProgressSlider(
         )
     }
 
-    if (showTimers) {
+    if (showTimers && sliderStyle.isJogWheel && !isLive) {
+        // Siren: one centred readout under the wheel, as in the preview.
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
+            Text(text = elapsedText, style = timerTextStyle, color = textBackgroundColor)
+            Text(text = " / $durationText", style = timerTextStyle, color = textBackgroundColor.copy(alpha = 0.6f))
+        }
+    } else if (showTimers) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
             horizontalArrangement = Arrangement.SpaceBetween,

@@ -7,6 +7,9 @@
 
 package com.metrolist.shared.ui.player
 
+import androidx.compose.ui.unit.sp
+import com.metrolist.shared.generated.resources.siren_playing_from
+import com.metrolist.shared.ui.components.sliders.isJogWheel
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.BoundsTransform
@@ -106,6 +109,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.draw.BlurredEdgeTreatment
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.blur
@@ -590,6 +594,8 @@ fun PlayerScreen(
     var showLyricsMenu by remember { mutableStateOf(false) }
     var showLyricsOffsetEditor by rememberSaveable(currentSong?.id) { mutableStateOf(false) }
     val hapticManager = rememberMetrolistHaptics()
+    // Siren: a jog wheel holds play/prev/next; the action pills and button bar give way to a slim text bar.
+    val wheelHoldsControls = Settings.shared.sliderStyle.isJogWheel && !isListenTogetherGuest
     var seekFeedback by remember { mutableStateOf<SeekFeedback?>(null) }
     var seekFeedbackVisible by remember { mutableStateOf(false) }
     val artworkSeekStepMs = Settings.shared.seekDurationSeconds * 1000L
@@ -955,7 +961,7 @@ fun PlayerScreen(
             val landscapeQueueVisible = useLandscapeLayout && !queueSheetState.isCollapsed
             // Phone landscape has no room above the controls, so cast and the audio/video switch move into the player menu.
             val landscapeMenuActions =
-                if (useLandscapeLayout && !isTv && !landscapeQueueVisible) {
+                if ((useLandscapeLayout || wheelHoldsControls) && !isTv && !landscapeQueueVisible) {
                     buildList {
                         if (showVideoButton) {
                             add(
@@ -1078,6 +1084,20 @@ fun PlayerScreen(
                                 .fillMaxSize()
                                 .background(backgroundColor),
                     )
+
+                    // Siren v2: the Deck replaces the portrait player while the jog wheel style is on.
+                    if (wheelHoldsControls && !useLandscapeLayout && !isTv && isPlayerContentVisible && !isInPipMode && !isFullscreen &&
+                        !uiState.isLyricsVisible && !queueCoversPlayer
+                    ) {
+                        SirenDeck(
+                            viewModel = viewModel,
+                            uiState = uiState,
+                            isPlaying = isPlaying,
+                            onOpenQueue = ::openQueueSheet,
+                            onOpenMenu = { showPlayerMenu = true },
+                            modifier = Modifier.zIndex(5f),
+                        )
+                    }
 
                     if (isPlayerContentVisible && !isInPipMode && !isFullscreen) {
                         Box(Modifier.fillMaxSize().graphicsLayer { alpha = if (queueCoversPlayer) 0f else 1f }) {
@@ -1475,7 +1495,7 @@ fun PlayerScreen(
                                                         )
                                                     }
 
-                                                    if (showVideoButton && playerType != PlayerType.CLASSIC) {
+                                                    if (showVideoButton && playerType != PlayerType.CLASSIC && !wheelHoldsControls) {
                                                         ButtonGroup(
                                                             overflowIndicator = { menuState ->
                                                                 ButtonGroupDefaults.OverflowIndicator(menuState)
@@ -1651,6 +1671,19 @@ fun PlayerScreen(
                                                         }
                                                     }
 
+                                                    if (wheelHoldsControls) {
+                                                        // Siren: "PLAYING FROM · <queue>" in small caps, as in the preview.
+                                                        val playingFrom = stringResource(Res.string.siren_playing_from)
+                                                        Text(
+                                                            text =
+                                                                (uiState.queueTitle?.takeIf { it.isNotBlank() }?.let { "$playingFrom · $it" }
+                                                                    ?: stringResource(Res.string.now_playing)).uppercase(),
+                                                            style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 2.sp),
+                                                            color = textBackgroundColor.copy(alpha = 0.6f),
+                                                            maxLines = 1,
+                                                            modifier = Modifier.align(Alignment.Center).padding(horizontal = 56.dp),
+                                                        )
+                                                    }
                                                     if (!showVideoButton && playerType == PlayerType.CLASSIC) {
                                                         Column(
                                                             horizontalAlignment = Alignment.CenterHorizontally,
@@ -1708,7 +1741,7 @@ fun PlayerScreen(
                                                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                                                         verticalAlignment = Alignment.CenterVertically,
                                                     ) {
-                                                        if (!isTv && !isListenTogetherGuest && platform.supportsCasting &&
+                                                        if (!isTv && !isListenTogetherGuest && platform.supportsCasting && !wheelHoldsControls &&
                                                             Settings.shared.isPlayerCastButtonVisible
                                                         ) {
                                                             FilledIconButton(
@@ -1960,6 +1993,8 @@ fun PlayerScreen(
                                         Column(
                                             modifier = Modifier.weight(1f),
                                             verticalArrangement = Arrangement.spacedBy(4.dp),
+                                            // Siren: centred title and artist under the cover, as in the preview.
+                                            horizontalAlignment = if (wheelHoldsControls) Alignment.CenterHorizontally else Alignment.Start,
                                         ) {
                                             val titleEffectsSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
                                             AnimatedContent(
@@ -1969,7 +2004,7 @@ fun PlayerScreen(
                                                     (fadeIn(titleEffectsSpec) togetherWith fadeOut(titleEffectsSpec))
                                                         .using(SizeTransform(clip = false))
                                                 },
-                                                contentAlignment = Alignment.CenterStart,
+                                                contentAlignment = if (wheelHoldsControls) Alignment.Center else Alignment.CenterStart,
                                                 label = "titleAnimation",
                                                 modifier =
                                                     if (usesFullscreenThumbnail) {
@@ -1983,7 +2018,10 @@ fun PlayerScreen(
                                                         Modifier
                                                     },
                                             ) { displayedSong ->
-                                                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                                Column(
+                                                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                                                    horizontalAlignment = if (wheelHoldsControls) Alignment.CenterHorizontally else Alignment.Start,
+                                                ) {
                                                     Text(
                                                         text = displayedSong?.title ?: stringResource(Res.string.unknown),
                                                         style =
@@ -2097,7 +2135,7 @@ fun PlayerScreen(
                                                 buttonColor = textBackgroundColor,
                                                 onButtonColor = vintageOnButtonColor(textBackgroundColor),
                                             )
-                                        } else {
+                                        } else if (!wheelHoldsControls) {
                                             PlayerActionRow(
                                                 isLyricsVisible = uiState.isLyricsVisible,
                                                 isLyricsExpanded = uiState.isLyricsExpanded,
@@ -2148,6 +2186,15 @@ fun PlayerScreen(
                                             songId = currentSong?.id,
                                             progressColor = textBackgroundColor.takeIf { playerType == PlayerType.CLASSIC },
                                             isLive = uiState.isLive || playbackResource?.isLive == true,
+                                            onTogglePlay = if (wheelHoldsControls) ({ viewModel.togglePlayPause() }) else null,
+                                            onPrevious = {
+                                                hapticManager.perform(HapticEvent.PRESS)
+                                                viewModel.previous()
+                                            },
+                                            onNext = {
+                                                hapticManager.perform(HapticEvent.PRESS)
+                                                viewModel.next()
+                                            },
                                         )
                                     }
                                 }
@@ -2161,7 +2208,7 @@ fun PlayerScreen(
                                     exit = canvasControlsExit,
                                 ) {
                                     Column {
-                                        if (!isListenTogetherGuest) {
+                                        if (!isListenTogetherGuest && !wheelHoldsControls) {
                                             Spacer(modifier = Modifier.height(8.dp))
 
                                             when (playerType) {
@@ -2375,6 +2422,24 @@ fun PlayerScreen(
                                                 viewModel.setLyricsVisible(!uiState.isLyricsVisible)
                                             },
                                             contentColor = textBackgroundColor,
+                                            modifier = Modifier.padding(bottom = navigationBarBottomPadding),
+                                        )
+                                    } else if (wheelHoldsControls) {
+                                        SirenBottomBar(
+                                            isShuffleOn = isShuffleOn,
+                                            onToggleShuffle = { viewModel.toggleShuffle() },
+                                            repeatMode = repeatMode,
+                                            onToggleRepeat = viewModel::toggleRepeat,
+                                            isLiked = isLiked,
+                                            onToggleLike = {
+                                                hapticManager.toggle(!isLiked)
+                                                toggleDisplayedLike()
+                                            },
+                                            isLyricsVisible = uiState.isLyricsVisible,
+                                            onToggleLyrics = { viewModel.setLyricsVisible(!uiState.isLyricsVisible) },
+                                            onOpenQueue = ::openQueueSheet,
+                                            onShowPlayerMenu = { showPlayerMenu = true },
+                                            color = textBackgroundColor,
                                             modifier = Modifier.padding(bottom = navigationBarBottomPadding),
                                         )
                                     } else {

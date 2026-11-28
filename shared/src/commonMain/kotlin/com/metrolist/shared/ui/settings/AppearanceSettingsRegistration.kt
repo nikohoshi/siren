@@ -452,14 +452,8 @@ internal fun SettingsUiRegistryBuilder.registerAppearanceSettings(host: SharedSe
                     title = stringResource(Res.string.appearance_slim_bottom_nav),
                     description = stringResource(Res.string.appearance_slim_bottom_nav_description),
                     checked = settings.slimNavBar,
-                    enabled = !settings.floatingNavBar,
                 ) { settings.slimNavBar = it }
-                switch(
-                    id = "floatingNavigation",
-                    title = stringResource(Res.string.appearance_floating_bottom_nav),
-                    description = stringResource(Res.string.appearance_floating_bottom_nav_description),
-                    checked = settings.floatingNavBar,
-                ) { settings.floatingNavBar = it }
+                // Siren v2: floating bottom nav removed; one seamless bar only.
                 if (host.platform == SettingsPlatform.ANDROID) {
                     switch(
                         id = "floatingTopBar",

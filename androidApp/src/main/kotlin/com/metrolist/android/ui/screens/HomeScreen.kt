@@ -7,6 +7,21 @@
 
 package com.metrolist.android.ui.screens
 
+import com.metrolist.shared.generated.resources.siren_good_night
+import com.metrolist.shared.generated.resources.siren_good_evening
+import com.metrolist.shared.generated.resources.siren_good_afternoon
+import com.metrolist.shared.generated.resources.siren_good_morning
+import com.metrolist.shared.generated.resources.songs
+import com.metrolist.shared.generated.resources.playlists
+import com.metrolist.shared.generated.resources.artists
+import com.metrolist.shared.generated.resources.albums
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.background
 import android.content.res.Configuration
 import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
@@ -78,6 +93,11 @@ import com.metrolist.android.ui.utils.playSong
 import com.metrolist.android.viewmodels.HomeViewModel
 import com.metrolist.shared.auth.AuthManager
 import com.metrolist.shared.db.MusicDatabase
+import kotlinx.coroutines.flow.first
+import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.Spacer
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.error_occurred
 import com.metrolist.shared.generated.resources.home_load_failed
@@ -340,14 +360,15 @@ fun HomeScreen(
                     }
 
                     else -> {
-                        item {
-                            ChipShelf(
-                                options = uiState.chips,
-                                selectedOption = selectedChip,
-                                onSelectionChange = viewModel.shared::toggleChip,
-                                label = { it.title },
-                                modifier = Modifier.padding(top = 1.dp),
-                            )
+                        item(key = "siren_header") {
+                            // Siren: one mixtape banner from the region-localized home feed, if it has one.
+                            val mix =
+                                remember(uiState.data, uiState.sections, uiState.communityPlaylist) {
+                                    val all = (uiState.data.orEmpty() + uiState.sections).flatMap { it.items }
+                                        .filterIsInstance<com.metrolist.shared.model.PlaylistItem>()
+                                    all.firstOrNull { "mix" in it.title.lowercase() } ?: all.firstOrNull() ?: uiState.communityPlaylist.firstOrNull()
+                                }
+                            SirenHomeHeader(mix, onOpenPlaylist = onNavigateToPlaylist)
                         }
                         item(key = "wrapped_card") {
                             WrappedHomeCard(
@@ -480,6 +501,73 @@ private fun HomeSpeedDialSurpriseMenu(
                     },
             ) {
                 Text(stringResource(if (isPinned) Res.string.unpin_from_speed_dial else Res.string.pin_to_speed_dial))
+            }
+        }
+    }
+}
+
+
+/** Siren: greeting and one mixtape banner. */
+@Composable
+private fun SirenHomeHeader(
+    mix: com.metrolist.shared.model.PlaylistItem?,
+    onOpenPlaylist: (String, String?) -> Unit,
+) {
+    val hour = remember { java.time.LocalTime.now().hour }
+    val greeting =
+        when (hour) {
+            in 5..11 -> Res.string.siren_good_morning
+            in 12..16 -> Res.string.siren_good_afternoon
+            in 17..21 -> Res.string.siren_good_evening
+            else -> Res.string.siren_good_night
+        }
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(top = 22.dp, bottom = 12.dp)) {
+        Text(
+            text = stringResource(greeting),
+            style = MaterialTheme.typography.titleLarge,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.padding(bottom = 14.dp),
+        )
+        if (mix != null) {
+            val shape = androidx.compose.foundation.shape.RoundedCornerShape(20.dp)
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .height(150.dp)
+                    .clip(shape)
+                    .background(Color(0xFF141619))
+                    .clickable { onOpenPlaylist(mix.id, mix.thumbnail) },
+            ) {
+                coil3.compose.AsyncImage(
+                    model = mix.thumbnail,
+                    contentDescription = null,
+                    contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize(),
+                )
+                Box(
+                    Modifier.fillMaxSize().background(
+                        androidx.compose.ui.graphics.Brush.horizontalGradient(
+                            0f to Color(0xF00A0A0A),
+                            0.65f to Color(0x880A0A0A),
+                            1f to Color.Transparent,
+                        ),
+                    ),
+                )
+                Column(Modifier.align(Alignment.CenterStart).padding(horizontal = 18.dp).fillMaxWidth(0.7f)) {
+                    Text("MIXTAPE", color = Color(0xFFC62828), fontSize = 11.sp, letterSpacing = 3.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+                    Text(
+                        mix.title,
+                        color = Color(0xFFF5F5F5),
+                        fontSize = 22.sp,
+                        fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                        maxLines = 2,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(top = 4.dp),
+                    )
+                    mix.author?.let {
+                        Text(it, color = Color(0xFF9E9E9E), fontSize = 12.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                    }
+                }
             }
         }
     }

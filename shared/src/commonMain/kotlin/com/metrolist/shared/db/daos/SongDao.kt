@@ -88,6 +88,11 @@ interface SongDao {
     @Query("SELECT * FROM song WHERE inLibrary IS NOT NULL ORDER BY inLibrary")
     fun songsByCreateDateAsc(): Flow<List<Song>>
 
+    // Siren: Songs tab = library songs plus every song inside any saved playlist
+    @Transaction
+    @Query("SELECT * FROM song WHERE inLibrary IS NOT NULL OR id IN (SELECT songId FROM playlist_song_map) ORDER BY inLibrary")
+    fun songsInLibraryOrPlaylists(): Flow<List<Song>>
+
     @Transaction
     @Query("SELECT * FROM song WHERE inLibrary IS NOT NULL ORDER BY COALESCE(customTitle, title), id LIMIT :limit OFFSET :offset")
     fun songsByNameAsc(

@@ -77,12 +77,9 @@ private fun ApplyPlayerImmersiveMode() {
         val updateSystemBars =
             Runnable {
                 WindowCompat.getInsetsController(window, view).apply {
-                    if (hideSystemBars) {
-                        systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-                        hide(WindowInsetsCompat.Type.systemBars())
-                    } else {
-                        show(WindowInsetsCompat.Type.systemBars())
-                    }
+                    // Siren v2: always immersive.
+                    systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                    hide(WindowInsetsCompat.Type.systemBars())
                 }
             }
         updateSystemBars.run()

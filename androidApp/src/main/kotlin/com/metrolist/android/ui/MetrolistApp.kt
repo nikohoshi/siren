@@ -2,6 +2,15 @@
 
 package com.metrolist.android.ui
 
+import com.metrolist.shared.ui.siren.theme.sirenBackdropSource
+import com.metrolist.shared.ui.siren.theme.sirenEdgeFade
+import com.metrolist.android.ui.siren.sirenTopography
+import com.metrolist.shared.ui.siren.theme.sirenLiquidGlass
+import com.metrolist.shared.ui.utils.artworkVerticalProgressiveBlur
+
+import com.metrolist.android.R
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.graphics.drawscope.translate
 import android.app.SearchManager
 import android.content.Context
 import android.content.Intent
@@ -476,7 +485,8 @@ fun MetrolistApp(
             ),
         pureBlack = pureBlack,
     ) {
-        val appBackground = if (pureBlack) Color.Black else MaterialTheme.colorScheme.surface
+        val sirenContour = painterResource(R.drawable.siren_bg_contour)
+        val appBackground = MaterialTheme.colorScheme.surface  // Siren: pure-black mode already maps surface to Ink
         val horizontalSystemBars = WindowInsets.navigationBars.union(WindowInsets.displayCutout)
         val playerBackgroundOpaque = MaterialTheme.colorScheme.surfaceContainer.alpha == 1f
         val deviceConnectState by AndroidDeviceConnect.manager.state.collectAsState()
@@ -831,12 +841,15 @@ fun MetrolistApp(
             }
         val useNavigationRail = !navigationSuiteType.isNavigationBar
         // Hiding navigation must not move the retained lookahead tree between scaffolds.
-        val useFloatingNavBar =
-            Settings.shared.floatingNavBar && !useDesktopUi && !usesDirectionalNavigation &&
-                navigationSuiteType.isNavigationBar
+        // Siren v2: one seamless bottom bar; the floating variant is not offered.
+        val useFloatingNavBar = false
         val isImeVisible = WindowInsets.ime.asPaddingValues().calculateBottomPadding() > 0.dp
         val shouldHideMiniPlayerForIme = isLandscape && isImeVisible
-        val shouldShowMiniPlayer = hasMedia
+        // Siren v2: no floating mini player over settings-type pages
+        val onSettingsPage =
+            currentRoute == Screen.Settings || currentRoute is Screen.SettingsPage || currentRoute == Screen.About ||
+                currentRoute == Screen.BackupRestore || currentRoute == Screen.Login || currentRoute == Screen.TokenLogin
+        val shouldShowMiniPlayer = hasMedia && !onSettingsPage
         val immersiveContent = remember { mutableStateOf(false) }
         val shouldRenderMiniPlayer = shouldShowMiniPlayer && !shouldHideMiniPlayerForIme
 
@@ -1063,6 +1076,15 @@ fun MetrolistApp(
                         val right = horizontalSystemBars.getRight(this, layoutDirection).toFloat()
                         if (left > 0f) drawRect(appBackground, size = Size(left, size.height))
                         if (right > 0f) drawRect(appBackground, topLeft = Offset(size.width - right, 0f), size = Size(right, size.height))
+                    }.drawWithContent {
+                        drawContent()
+                        // Siren: the faint official contour as a texture over every screen; touches pass through.
+                        val pattern = sirenContour.intrinsicSize
+                        val scale = maxOf(size.width / pattern.width, size.height / pattern.height)
+                        val drawSize = Size(pattern.width * scale, pattern.height * scale)
+                        translate((size.width - drawSize.width) / 2f, (size.height - drawSize.height) / 2f) {
+                            with(sirenContour) { draw(drawSize, alpha = 0.3f) }   // subtle: user found the full-strength texture busy
+                        }
                     },
             ) {
                 DesktopCaptionBar(
@@ -1412,6 +1434,14 @@ fun MetrolistApp(
                         }
                     }
 
+                    val sirenBackdrop = com.metrolist.shared.ui.siren.theme.rememberSirenBackdrop()
+                    CompositionLocalProvider(
+                        com.metrolist.shared.ui.siren.theme.LocalSirenBackdrop provides sirenBackdrop,
+                        com.metrolist.shared.ui.player.LocalSirenAudioOutput provides com.metrolist.android.ui.siren.rememberAudioOutputName(),
+                        com.metrolist.shared.ui.player.LocalSirenClickSound provides com.metrolist.android.ui.siren.rememberSirenClick(),
+                        com.metrolist.shared.ui.player.LocalSirenVolume provides com.metrolist.android.ui.siren.rememberSirenVolume(),
+                        com.metrolist.shared.ui.player.LocalSirenGround provides { m -> Box(m.then(Modifier.sirenTopography())) },
+                    ) {
                     Box(Modifier.fillMaxSize()) {
                         val playerHandlesBack by remember(playerBottomSheetState) {
                             derivedStateOf { playerBottomSheetState.progress > 0.2f && !playerBottomSheetState.isDismissed }
@@ -1462,6 +1492,8 @@ fun MetrolistApp(
                                     Modifier
                                         .fillMaxSize()
                                         .windowInsetsPadding(horizontalSystemBars.only(WindowInsetsSides.Horizontal))
+                                        // Siren: record this layer so floating glass (mini player) can blur it
+                                        .sirenBackdropSource(sirenBackdrop)
                                         .focusProperties {
                                             onEnter = { if (isPlayerExpandedOrExpanding) cancelFocusChange() }
                                         }.focusGroup()
@@ -1511,6 +1543,17 @@ fun MetrolistApp(
                                         topBar = {
                                             if (shouldShowTopBar) {
                                                 val topBarTitle: @Composable () -> Unit = {
+                                                    // Siren: Home shows the siren wordmark instead of the word "Home"
+                                                    if (navigationState.topLevelRoute == Screen.Home) {
+                                                        androidx.compose.foundation.Image(
+                                                            painter = androidx.compose.ui.res.painterResource(com.metrolist.android.R.drawable.siren_wordmark),
+                                                            contentDescription = "Siren",
+                                                            modifier = Modifier.height(38.dp),
+                                                        )
+                                                    } else if (navigationState.topLevelRoute == Screen.Library) {
+                                                        // Siren: no "Library" title; the Playlists / Songs chips sit here
+                                                        com.metrolist.shared.ui.screens.SirenLibraryTopChips()
+                                                    } else
                                                     AppTitleWithUpdateWarning(
                                                         title =
                                                             when (navigationState.topLevelRoute) {
@@ -1599,7 +1642,7 @@ fun MetrolistApp(
                                                             )
                                                         }
                                                     }
-                                                    if (Settings.shared.listenTogetherEnabled && Screen.ListenTogether !in railScreens) {
+                                                    if (Settings.shared.listenTogetherEnabled && Screen.ListenTogether !in railScreens && navigationState.topLevelRoute == Screen.Home) {
                                                         TopBarIconButton(
                                                             floating = useFloatingTopBar,
                                                             onClick = { navigator.navigate(Screen.ListenTogether) },
@@ -1617,8 +1660,9 @@ fun MetrolistApp(
                                                             )
                                                         }
                                                     }
-                                                    if (!hasDesktopCaption) {
-                                                        appAccountButton(if (useFloatingTopBar) Modifier.floatingBarCircle() else Modifier)
+                                                    // Siren v2: account lives on Home only; other tabs keep their own single toolbar row
+                                                    if (!hasDesktopCaption && navigationState.topLevelRoute == Screen.Home) {
+                                                        appAccountButton(if (useFloatingTopBar) Modifier.floatingBarCircle() else Modifier.padding(start = 2.dp, end = 8.dp))
                                                     }
                                                 }
                                                 if (useFloatingTopBar) {
@@ -1630,26 +1674,20 @@ fun MetrolistApp(
                                                 } else {
                                                     TopAppBar(
                                                         expandedHeight = TabTopBarHeight,
+                                                        // Siren v2: bars are hidden, but keep the title/actions clear of a punch-hole camera
+                                                        windowInsets = WindowInsets.displayCutout.union(WindowInsets.statusBars).only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
                                                         navigationIcon = {
                                                         },
                                                         title = topBarTitle,
                                                         subtitle = topBarSubtitle,
                                                         actions = topBarActions,
-                                                        scrollBehavior = topAppBarScrollBehavior,
+                                                        // Siren v2: pinned bar; content fades under it (sirenEdgeFade).
+                                                        scrollBehavior = null,
                                                         colors =
                                                             TopAppBarDefaults.topAppBarColors(
-                                                                containerColor =
-                                                                    if (pureBlack) {
-                                                                        Color.Black
-                                                                    } else {
-                                                                        MaterialTheme.colorScheme.surfaceContainer
-                                                                    },
-                                                                scrolledContainerColor =
-                                                                    if (pureBlack) {
-                                                                        Color.Black
-                                                                    } else {
-                                                                        MaterialTheme.colorScheme.surfaceContainer
-                                                                    },
+                                                                // Siren v2: the ambient ground shows through.
+                                                                containerColor = Color.Transparent,
+                                                                scrolledContainerColor = Color.Transparent,
                                                                 titleContentColor = MaterialTheme.colorScheme.onSurface,
                                                                 actionIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                                                                 navigationIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -1659,8 +1697,12 @@ fun MetrolistApp(
                                             }
                                         },
                                         modifier =
-                                            Modifier
-                                                .nestedScroll(topAppBarScrollBehavior.nestedScrollConnection),
+                                            // Siren: on Library the chips + menu bar stay put; only the list below scrolls
+                                            if (navigationState.topLevelRoute == Screen.Library) {
+                                                Modifier
+                                            } else {
+                                                Modifier.nestedScroll(topAppBarScrollBehavior.nestedScrollConnection)
+                                            },
                                     ) { scaffoldPadding ->
                                         Box(
                                             Modifier
@@ -1668,10 +1710,26 @@ fun MetrolistApp(
                                                 .consumeWindowInsets(scaffoldPadding)
                                                 .consumeWindowInsets(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom)),
                                         ) {
+                                            // Siren v2: pinned bars; content fades + blurs as it slides under them.
+                                            var sirenContentHeight by remember { androidx.compose.runtime.mutableIntStateOf(0) }
+                                            val sirenTopPx = with(density) { scaffoldPadding.calculateTopPadding().toPx() }
+                                            val sirenEdgePx = with(density) { 28.dp.toPx() }
+                                            val sirenH = sirenContentHeight.toFloat().coerceAtLeast(1f)
+                                            // Library Explore lattice is full-bleed: no edge fade / blur there
+                                            val sirenFullBleed = navigationState.topLevelRoute == Screen.Library && com.metrolist.shared.ui.screens.SirenLibraryState.exploreOpen
                                             Box(
                                                 modifier =
                                                     Modifier
-                                                        .fillMaxSize(),
+                                                        .fillMaxSize()
+                                                        .onSizeChanged { sirenContentHeight = it.height }
+                                                        .artworkVerticalProgressiveBlur(
+                                                            topStartFraction = ((sirenTopPx - sirenEdgePx).coerceAtLeast(0f) / sirenH).coerceIn(0f, 0.4f),
+                                                            topEndFraction = (sirenTopPx / sirenH).coerceIn(0f, 0.45f),
+                                                            bottomStartFraction = (1f - sirenEdgePx / sirenH).coerceIn(0.55f, 1f),
+                                                            bottomEndFraction = 1f,
+                                                            maxRadius = 18.dp,
+                                                            enabled = sirenContentHeight > 0 && !sirenFullBleed,
+                                                        ).then(if (sirenFullBleed) Modifier else Modifier.sirenEdgeFade(top = scaffoldPadding.calculateTopPadding())),
                                             ) {
                                                 Box(
                                                     modifier =
@@ -1982,6 +2040,7 @@ fun MetrolistApp(
                                 },
                             )
                         }
+                    }
                     }
 
                     SnackbarHost(
@@ -2821,16 +2880,32 @@ fun getEntryProvider(
         }
 
         entry<Screen.Settings>(metadata = navTabMetadata) {
-            SettingsScreen(
-                onNavigateBack = {
-                    val target = resolveAndPersistStartupScreen()
-                    navigator.state.startRoute = target
-                    navigator.goBack()
-                    if (!navigator.state.topLevelRoute.isVisibleNavigationScreen()) navigator.navigate(target)
-                },
-                onNavigateToDownloads = { navigator.navigate(Screen.AutoPlaylist("downloaded")) },
-                onNavigateToArtist = { artistId -> navigator.navigate(Screen.Artist(artistId)) },
-            )
+            // Siren v2: short iPod-style list; the full Metrolist settings live behind "Advanced".
+            var advanced by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+            if (!advanced) {
+                com.metrolist.android.ui.siren.settings.SirenSettingsScreen(
+                    onBack = {
+                        val target = resolveAndPersistStartupScreen()
+                        navigator.state.startRoute = target
+                        navigator.goBack()
+                        if (!navigator.state.topLevelRoute.isVisibleNavigationScreen()) navigator.navigate(target)
+                    },
+                    onAccount = { navigator.navigate(Screen.Login) },
+                    onContent = { navigator.navigate(Screen.SettingsPage(com.metrolist.shared.ui.settings.SettingsPageId.CONTENT)) },
+                    onStorage = { navigator.navigate(Screen.SettingsPage(com.metrolist.shared.ui.settings.SettingsPageId.STORAGE)) },
+                    onBackup = { navigator.navigate(Screen.BackupRestore) },
+                    onAbout = { navigator.navigate(Screen.About) },
+                    onAdvanced = { advanced = true },
+                    bottomPadding = 24.dp,
+                )
+            } else {
+                androidx.activity.compose.BackHandler { advanced = false }
+                SettingsScreen(
+                    onNavigateBack = { advanced = false },
+                    onNavigateToDownloads = { navigator.navigate(Screen.AutoPlaylist("downloaded")) },
+                    onNavigateToArtist = { artistId -> navigator.navigate(Screen.Artist(artistId)) },
+                )
+            }
         }
 
         entry<Screen.SettingsPage>(metadata = navTabMetadata) { route ->

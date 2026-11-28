@@ -90,7 +90,8 @@ fun PlaybackProgressSlider(
     val focused by interactionSource.collectIsFocusedAsState()
     val isTv = LocalIsTv.current
     val focusColor = MaterialTheme.colorScheme.primary
-    if (style == SliderStyle.DEFAULT) {
+    // Jog wheels need room; compact sliders (mini player, previews) use the stock slider instead.
+    if (style == SliderStyle.DEFAULT || style.isJogWheel) {
         if (!showThumb) {
             Slider(
                 state = sliderState,

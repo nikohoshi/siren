@@ -7,6 +7,9 @@
 
 package com.metrolist.android.ui.component
 
+import com.metrolist.shared.ui.siren.theme.sirenLiquidGlass
+import com.metrolist.shared.ui.screens.sirenIconShadow
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -74,9 +77,10 @@ fun TopBarIconButton(
             content = content,
         )
     } else {
+        // Siren v2: plain 40 dp icons, no container
         IconButton(
             onClick = onClick,
-            modifier = modifier,
+            modifier = modifier.padding(horizontal = 2.dp).size(40.dp).sirenIconShadow(),
             shapes = IconButtonDefaults.shapes(),
             content = content,
         )

@@ -13,6 +13,10 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.intl.LocaleList
 import androidx.compose.ui.unit.sp
+import org.jetbrains.compose.resources.Font
+import com.metrolist.shared.generated.resources.Res
+import com.metrolist.shared.generated.resources.nikohoshi_daily_bold
+import com.metrolist.shared.generated.resources.nikohoshi_daily_regular
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.settings.resolveAppLanguageTag
 import com.metrolist.shared.state.GlobalYouTube
@@ -37,7 +41,14 @@ expect fun localeAwareSystemFontFamily(languageTag: String): FontFamily
 
 @Composable
 fun MetrolistTypography(localeList: LocaleList = currentAppLocaleList()): Typography {
-    val font = localeAwareSystemFontFamily(localeList[0].toLanguageTag())
+    // Siren: Nikohoshi Daily for all text; glyphs it lacks (CJK, Arabic, ...) fall back to the system font.
+    val font =
+        FontFamily(
+            Font(Res.font.nikohoshi_daily_regular, FontWeight.Normal),
+            Font(Res.font.nikohoshi_daily_regular, FontWeight.Medium),
+            Font(Res.font.nikohoshi_daily_bold, FontWeight.SemiBold),
+            Font(Res.font.nikohoshi_daily_bold, FontWeight.Bold),
+        )
 
     return Typography(
         fontFamily = font,

@@ -11,6 +11,7 @@ import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.MotionScheme
+import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -37,7 +38,69 @@ import com.metrolist.shared.utils.artworkColors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-val DefaultThemeColor = Color(0xFF6750A4)
+// Siren: Nikohoshi Signal red seeds the palette.
+val DefaultThemeColor = Color(0xFFC1121F)
+
+// Siren: Nikohoshi Ink replaces pure black.
+private val SirenInk = Color(0xFF0A0A0A)
+
+/**
+ * Siren's fixed dark palette from the Nikohoshi brand book: Ink ground, Paper text and buttons,
+ * Signal red only as the accent. Used instead of a generated palette when no custom colour is chosen.
+ */
+val SirenColorScheme: ColorScheme =
+    darkColorScheme(
+        primary = Color(0xFFF3F2EE),
+        onPrimary = SirenInk,
+        primaryContainer = Color(0xFF1C1F23),
+        onPrimaryContainer = Color(0xFFF3F2EE),
+        inversePrimary = Color(0xFFC1121F),
+        secondary = Color(0xFFC1121F),
+        onSecondary = Color(0xFFF3F2EE),
+        secondaryContainer = Color(0xFF26292E),
+        onSecondaryContainer = Color(0xFFF3F2EE),
+        tertiary = Color(0xFFC1121F),
+        onTertiary = Color(0xFFF3F2EE),
+        tertiaryContainer = Color(0xFF3A1014),
+        onTertiaryContainer = Color(0xFFFF5A60),
+        background = SirenInk,
+        onBackground = Color(0xFFF3F2EE),
+        surface = SirenInk,
+        onSurface = Color(0xFFF3F2EE),
+        surfaceVariant = Color(0xFF1C1F23),
+        onSurfaceVariant = Color(0xFF8E9299),
+        surfaceTint = Color(0xFFF3F2EE),
+        inverseSurface = Color(0xFFF3F2EE),
+        inverseOnSurface = SirenInk,
+        error = Color(0xFFFF5A60),
+        onError = SirenInk,
+        errorContainer = Color(0xFF3A1014),
+        onErrorContainer = Color(0xFFFF5A60),
+        outline = Color(0xFF63676E),
+        outlineVariant = Color(0xFF26292E),
+        scrim = Color(0xFF000000),
+        surfaceBright = Color(0xFF26292E),
+        surfaceDim = SirenInk,
+        surfaceContainerLowest = SirenInk,
+        surfaceContainerLow = Color(0xFF101214),
+        surfaceContainer = Color(0xFF141619),
+        surfaceContainerHigh = Color(0xFF1C1F23),
+        surfaceContainerHighest = Color(0xFF26292E),
+    ).copy(
+        // "Fixed" roles feed the lyrics and some accents; without them Material falls back to lavender.
+        primaryFixed = Color(0xFFF3F2EE),
+        primaryFixedDim = Color(0xFFD9D7D1),
+        onPrimaryFixed = SirenInk,
+        onPrimaryFixedVariant = Color(0xFF26292E),
+        secondaryFixed = Color(0xFFFF5A60),
+        secondaryFixedDim = Color(0xFFC1121F),
+        onSecondaryFixed = SirenInk,
+        onSecondaryFixedVariant = Color(0xFF3A1014),
+        tertiaryFixed = Color(0xFFFF5A60),
+        tertiaryFixedDim = Color(0xFFC1121F),
+        onTertiaryFixed = SirenInk,
+        onTertiaryFixedVariant = Color(0xFF3A1014),
+    )
 
 // Official material-color-utilities Score fallback (Google Blue), used when the artwork has no usable colour.
 val ArtworkFallbackSeedColor = Color(0xFF4285F4)
@@ -88,7 +151,8 @@ fun MetrolistTheme(
     colorScheme: ColorScheme? = null,
     content: @Composable () -> Unit,
 ) {
-    val baseColorScheme = colorScheme ?: rememberDynamicColorScheme(seedColor, darkTheme)
+    val baseColorScheme =
+        colorScheme ?: if (darkTheme && seedColor == DefaultThemeColor) SirenColorScheme else rememberDynamicColorScheme(seedColor, darkTheme)
 
     val colorScheme =
         remember(baseColorScheme, pureBlack, darkTheme) {
@@ -164,16 +228,16 @@ private fun generatedColorScheme(
 
 fun ColorScheme.pureBlack() =
     copy(
-        surface = Color.Black,
-        background = Color.Black,
-        surfaceDim = Color.Black,
-        surfaceBright = Color.Black,
-        surfaceContainerLowest = Color.Black,
-        surfaceContainerLow = Color.Black,
-        surfaceContainer = Color.Black,
-        surfaceContainerHigh = Color.Black,
-        surfaceContainerHighest = Color.Black,
-        surfaceVariant = Color.Black,
+        surface = SirenInk,
+        background = SirenInk,
+        surfaceDim = SirenInk,
+        surfaceBright = SirenInk,
+        surfaceContainerLowest = SirenInk,
+        surfaceContainerLow = SirenInk,
+        surfaceContainer = SirenInk,
+        surfaceContainerHigh = SirenInk,
+        surfaceContainerHighest = SirenInk,
+        surfaceVariant = SirenInk,
     )
 
 expect class ThemeColorExtractor() {

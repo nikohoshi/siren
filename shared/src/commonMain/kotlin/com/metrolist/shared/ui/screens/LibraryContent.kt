@@ -3,6 +3,12 @@
 package com.metrolist.shared.ui.screens
 
 import androidx.compose.animation.Crossfade
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
+import androidx.compose.ui.zIndex
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -253,21 +259,30 @@ fun LibraryContent(
     onSearchDescendingChange: (Boolean) -> Unit = {},
     onPlayAlbum: ((AlbumItem) -> Unit)? = null,
     presentation: LibraryPresentation = remember { LibraryPresentation() },
+    onAddPlaylist: (() -> Unit)? = null,
 ) {
+    @Suppress("NAME_SHADOWING") val isGridView = selectedFilter == LibraryFilter.PLAYLISTS   // Siren: Playlists = grid, Songs = list; no switch
+    var sirenSurprise by SirenLibraryState::surprise   // Siren: the shuffle circle in the top bar bumps this
     val currentSongIdState = rememberUpdatedState(currentSongId)
+    var sirenExplore by SirenLibraryState::explore
+    androidx.compose.runtime.SideEffect { SirenLibraryState.filter = selectedFilter; SirenLibraryState.onFilter = onFilterChange }
+    androidx.compose.runtime.LaunchedEffect(selectedFilter) {
+        if (selectedFilter != LibraryFilter.PLAYLISTS && selectedFilter != LibraryFilter.TRACKS) onFilterChange(LibraryFilter.PLAYLISTS)
+    }
     val isPlayingState = rememberUpdatedState(isPlaying)
     val rootActive = LocalRootContentActive.current
 
     val sortingFilter = selectedFilter?.let { LibraryFilterType.valueOf(it.name) } ?: LibraryFilterType.ALL
     val sorting = Settings.shared.librarySorting(sortingFilter)
     val sortType = LibrarySortType.valueOf(sorting.sort.name)
-    val sortDirection = sorting.direction
+    // Siren: Songs tab is always A-Z
+    val sortDirection = if (selectedFilter == LibraryFilter.TRACKS) SortDirection.ASCENDING else sorting.direction
     val gridColumns = Settings.shared.libraryGridColumns
     val useDesktopUi = LocalUseDesktopUi.current
     val pinchColumns = if (useGridItemSize && !useDesktopUi) Settings.shared.libraryPinchColumns else 0
     val contentFilterVersion by BlockedContent.version.collectAsStateWithLifecycle()
     val effectiveFilter = selectedFilter.takeUnless { it == LibraryFilter.PODCASTS && Settings.shared.hidePodcasts }
-    val effectiveSortType = sortType.takeIf { it.isAvailableFor(effectiveFilter) } ?: LibrarySortType.RECENTLY_ADDED
+    val effectiveSortType = if (effectiveFilter == LibraryFilter.TRACKS) LibrarySortType.NAME else sortType.takeIf { it.isAvailableFor(effectiveFilter) } ?: LibrarySortType.RECENTLY_ADDED
     val orderableItems =
         remember(items, effectiveSortType) {
             if (effectiveSortType == LibrarySortType.MANUAL) {
@@ -366,6 +381,8 @@ fun LibraryContent(
         if (isSearchOpen) onSearchQueryChange?.invoke("")
         onSearchToggle()
     }
+    // Siren: the top bar row drives search for Songs
+    androidx.compose.runtime.SideEffect { SirenLibraryState.onSearch = toggleSearch; SirenLibraryState.searchOpen = isSearchOpen }
     Box(modifier.fillMaxSize()) {
         val prepared = preparedItems
         if (prepared == null) {
@@ -397,6 +414,54 @@ fun LibraryContent(
         }
         val currentGridView = isGridView
         val retainedScrollState = scrollState
+        // Siren: Albums can switch to the diamond "Explore" view; Playlists in list view use the Niagara A-Z list.
+        val sirenAlbums = effectiveFilter == LibraryFilter.TRACKS && sirenExplore && searchQuery.isBlank()
+        val sirenPlaylists = effectiveFilter == LibraryFilter.PLAYLISTS && searchQuery.isBlank()   // Siren: stacked-cover rows
+        if (sirenAlbums) {
+            // Siren: Explore fills the screen; only a back-to-list toggle and Surprise me float on top
+            // Siren v2: the lattice bleeds under the top bar and behind the bottom bar (full-bleed)
+            Box(Modifier.fillMaxSize()) {
+                SirenAlbumExplore(
+                    albums = items.filterIsInstance<SongItem>().sortedBy { it.title.lowercase() },
+                    currentTitle = items.firstOrNull { it.id == currentSongId }?.title,
+                    onOpen = onItemClick,
+                    surprise = sirenSurprise,
+                    modifier = Modifier.fillMaxSize(),
+                    captionBottom = bottomPadding,
+                )
+            }
+        } else if (sirenPlaylists) {
+            Column(Modifier.fillMaxSize().padding(top = topPadding)) {
+                Box(Modifier.padding(horizontal = 16.dp)) {
+                    LibraryHeader(
+                            text = text,
+                            selectedFilter = effectiveFilter,
+                            isGridView = isGridView,
+                            sortType = effectiveSortType,
+                            isSearchOpen = isSearchOpen,
+                            onSearchToggle = toggleSearch,
+                            onFilterChange = onFilterChange,
+                            onGridViewChange = onGridViewChange,
+                            onAdd = onAddPlaylist,
+                            autos = visibleAutoPlaylists,
+                            onAuto = onAutoPlaylistClick,
+                            onExplore = { sirenExplore = true },
+                        )
+                }
+                SirenPlaylistStack(
+                    // Siren: YouTube's system playlists (Liked Music, Episodes for Later) duplicate the Filter menu;
+                    // drop them, and show a playlist name only once.
+                    playlists =
+                        items.filterIsInstance<PlaylistItem>()
+                            .filterNot { it.id in SirenSystemPlaylistIds || it.title.lowercase() in SirenSystemPlaylistTitles }
+                            .distinctBy { it.title.trim().lowercase() }
+                            .sortedBy { it.title.lowercase() },
+                    onOpen = onItemClick,
+                    modifier = Modifier.weight(1f),
+                    bottom = bottomPadding,
+                )
+            }
+        } else {
         Crossfade(
             targetState = isGridView,
             animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
@@ -467,6 +532,10 @@ fun LibraryContent(
                             onSearchToggle = toggleSearch,
                             onFilterChange = onFilterChange,
                             onGridViewChange = onGridViewChange,
+                            onAdd = onAddPlaylist,
+                            autos = visibleAutoPlaylists,
+                            onAuto = onAutoPlaylistClick,
+                            onExplore = { sirenExplore = true },
                         )
                     }
                     if (onSearchQueryChange != null) {
@@ -600,6 +669,7 @@ fun LibraryContent(
                 }
             }
         }
+        }
     }
 }
 
@@ -648,6 +718,10 @@ private fun LibraryHeader(
     onSearchToggle: () -> Unit,
     onFilterChange: (LibraryFilter?) -> Unit,
     onGridViewChange: (Boolean) -> Unit,
+    onAdd: (() -> Unit)? = null,
+    autos: List<LibraryAutoPlaylist> = emptyList(),
+    onAuto: (String) -> Unit = {},
+    onExplore: () -> Unit = {},
 ) {
     var sortExpanded by remember { mutableStateOf(false) }
     var sortMenuOffset by remember { mutableStateOf(IntOffset.Zero) }
@@ -657,196 +731,11 @@ private fun LibraryHeader(
     val sorting = Settings.shared.librarySorting(sortingFilter)
     val ascending = sorting.direction == SortDirection.ASCENDING
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        ChipShelf(
-            options = LibraryFilter.entries.filterNot { it == LibraryFilter.PODCASTS && Settings.shared.hidePodcasts },
-            selectedOption = selectedFilter,
-            onSelectionChange = onFilterChange,
-            label = { text.filterLabels.getValue(it) },
-            modifier = Modifier.padding(top = 1.dp),
-            contentPadding = PaddingValues(horizontal = 2.dp),
-        )
-        Row(
-            // LazyVerticalGrid supplies unbounded height, which can inflate expressive buttons under release optimizations.
-            Modifier.fillMaxWidth().height(SplitButtonDefaults.MediumContainerHeight),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Row(
-                modifier = Modifier.weight(1f),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Box(Modifier.weight(1f, fill = false).trackPressPosition { sortMenuOffset = it.round() }) {
-                    SplitButtonLayout(
-                        leadingButton = {
-                            SplitButtonDefaults.TonalLeadingButton(
-                                onClick = { sortExpanded = true },
-                                modifier =
-                                    Modifier
-                                        .tvFocusHighlight(
-                                            RoundedCornerShape(
-                                                topStart = 24.dp,
-                                                bottomStart = 24.dp,
-                                                topEnd = 4.dp,
-                                                bottomEnd = 4.dp,
-                                            ),
-                                        ).menuAnchorSemantics(sortExpanded),
-                            ) {
-                                Text(
-                                    text = text.sortLabels.getValue(sortType),
-                                    maxLines = 1,
-                                    softWrap = false,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            }
-                        },
-                        trailingButton = {
-                            SplitButtonDefaults.TrailingButton(
-                                colors = ButtonDefaults.filledTonalButtonColors(),
-                                elevation = ButtonDefaults.filledTonalButtonElevation(),
-                                onClick = {
-                                    Settings.shared.setLibrarySorting(
-                                        sortingFilter,
-                                        sorting.copy(direction = if (ascending) SortDirection.DESCENDING else SortDirection.ASCENDING),
-                                    )
-                                },
-                                enabled = sortType != LibrarySortType.MANUAL,
-                                modifier =
-                                    Modifier
-                                        .tvFocusHighlight(
-                                            RoundedCornerShape(
-                                                topStart = 4.dp,
-                                                bottomStart = 4.dp,
-                                                topEnd = 24.dp,
-                                                bottomEnd = 24.dp,
-                                            ),
-                                        ).clip(
-                                            RoundedCornerShape(
-                                                topStart = 4.dp,
-                                                bottomStart = 4.dp,
-                                                topEnd = 24.dp,
-                                                bottomEnd = 24.dp,
-                                            ),
-                                        ),
-                                shapes = SplitButtonDefaults.trailingButtonShapesFor(SplitButtonDefaults.MediumContainerHeight),
-                            ) {
-                                val rotation by animateFloatAsState(
-                                    if (ascending) {
-                                        180f
-                                    } else {
-                                        0f
-                                    },
-                                )
-                                Icon(
-                                    MetrolistIcons.Outlined.KeyboardArrowDown,
-                                    contentDescription =
-                                        stringResource(
-                                            if (ascending) {
-                                                Res.string.playlist_direction_descending
-                                            } else {
-                                                Res.string.playlist_direction_ascending
-                                            },
-                                        ),
-                                    modifier = Modifier.size(SplitButtonDefaults.TrailingIconSize).graphicsLayer { rotationZ = rotation },
-                                )
-                            }
-                        },
-                    )
-                    ExpressiveSelectionMenu(
-                        expanded = sortExpanded,
-                        onDismissRequest = { sortExpanded = false },
-                        anchorOffset = sortMenuOffset,
-                        options = LibrarySortType.entries.filter { it.isAvailableFor(selectedFilter) },
-                        selectedOption = sortType,
-                        optionLabel = { text.sortLabels.getValue(it) },
-                        onOptionSelected = { option ->
-                            Settings.shared.setLibrarySorting(
-                                sortingFilter,
-                                LibrarySorting(LibraryContentSort.valueOf(option.name), option.defaultDirection),
-                            )
-                        },
-                    )
-                }
-                FilledTonalIconButton(
-                    onClick = onSearchToggle,
-                    modifier = Modifier.size(40.dp).tvFocusHighlight(CircleShape),
-                    colors =
-                        IconButtonDefaults.filledTonalIconButtonColors(
-                            containerColor =
-                                if (isSearchOpen) {
-                                    MaterialTheme.colorScheme.primaryContainer
-                                } else {
-                                    MaterialTheme.colorScheme.secondaryContainer
-                                },
-                            contentColor =
-                                if (isSearchOpen) {
-                                    MaterialTheme.colorScheme.onPrimaryContainer
-                                } else {
-                                    MaterialTheme.colorScheme.onSecondaryContainer
-                                },
-                        ),
-                    shapes = IconButtonDefaults.shapes(),
-                ) {
-                    Icon(
-                        if (isSearchOpen) MetrolistIcons.Default.Close else MetrolistIcons.Default.Search,
-                        contentDescription = text.search,
-                    )
-                }
-            }
-            if (isDesktop && isGridView) {
-                Box(Modifier.trackPressPosition { gridSizeMenuOffset = it.round() }) {
-                    FilledTonalIconButton(
-                        onClick = { gridSizeExpanded = true },
-                        modifier = Modifier.size(40.dp).tvFocusHighlight(CircleShape).menuAnchorSemantics(gridSizeExpanded),
-                        shapes = IconButtonDefaults.shapes(),
-                    ) {
-                        Icon(MetrolistIcons.Outlined.Tune, contentDescription = stringResource(Res.string.display_density))
-                    }
-                    ExpressiveSelectionMenu(
-                        expanded = gridSizeExpanded,
-                        onDismissRequest = { gridSizeExpanded = false },
-                        anchorOffset = gridSizeMenuOffset,
-                        options = LibraryGridColumnsRange.toList(),
-                        selectedOption = Settings.shared.libraryGridColumns,
-                        optionLabel = { it.toString() },
-                        onOptionSelected = { Settings.shared.libraryGridColumns = it },
-                    )
-                }
-            }
-            ButtonGroup(
-                overflowIndicator = { menuState -> ButtonGroupDefaults.OverflowIndicator(menuState) },
-                horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
-            ) {
-                listOf(false, true).forEachIndexed { index, grid ->
-                    val icon = if (grid) MetrolistIcons.Default.GridView else MetrolistIcons.AutoMirrored.Outlined.List
-                    val label = if (grid) text.grid else text.list
-                    customItem(
-                        buttonGroupContent = {
-                            val interactionSource = remember { MutableInteractionSource() }
-                            val shapes = if (index == 0) staticConnectedLeadingButtonShapes() else staticConnectedTrailingButtonShapes()
-                            ToggleButton(
-                                checked = isGridView == grid,
-                                interactionSource = interactionSource,
-                                onCheckedChange = { onGridViewChange(grid) },
-                                modifier = Modifier.size(40.dp).animateWidth(interactionSource, 12.dp).tvFocusHighlight(shapes.shape),
-                                shapes = shapes,
-                                contentPadding = PaddingValues(0.dp),
-                            ) {
-                                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                                    Icon(icon, contentDescription = label, modifier = Modifier.size(20.dp))
-                                }
-                            }
-                        },
-                        menuContent = {
-                            DropdownMenuItem(
-                                leadingIcon = { Icon(icon, contentDescription = null) },
-                                text = { Text(label) },
-                                onClick = { onGridViewChange(grid) },
-                            )
-                        },
-                    )
-                }
-            }
+        // Siren: the chips moved to the app top bar; each tab keeps one menu bar
+        if (selectedFilter == LibraryFilter.PLAYLISTS) {
+            SirenPlaylistsMenuBar(autos, onAuto, onAdd)
+        } else {
+            // Siren v2: Songs actions (view toggle, search) live in the top bar row; no extra bar here
         }
     }
 }
