@@ -51,6 +51,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.metrolist.shared.SirenFeatures
 import com.metrolist.shared.api.lastfm.LastFM
 import com.metrolist.shared.api.lastfm.LastFmLoginFailure
 import com.metrolist.shared.api.lastfm.lastFmLoginFailure
@@ -280,7 +281,7 @@ private fun buildIntegrationsRegistry(
         host.onDiscordSettingsChanged()
     }
 
-    builder.page(
+    if (SirenFeatures.DISCORD) builder.page(
         id = SettingsPageId.DISCORD,
         title = stringResource(Res.string.brand_discord),
         subtitle =
@@ -712,7 +713,7 @@ private fun buildIntegrationsRegistry(
     }
 
     host.deviceConnect?.let { builder.deviceConnectPage(it) }
-    if (host.listenTogetherManager != null || host.onOpenListenTogether != null) {
+    if (SirenFeatures.LISTEN_TOGETHER && (host.listenTogetherManager != null || host.onOpenListenTogether != null)) {
         builder.customPage(
             SettingsPageId.LISTEN_TOGETHER,
             stringResource(Res.string.listen_together),
@@ -738,11 +739,11 @@ private fun buildIntegrationsRegistry(
     builder.rootGroup(
         stringResource(Res.string.integrations),
         *listOfNotNull(
-            SettingsPageId.DISCORD,
+            SettingsPageId.DISCORD.takeIf { SirenFeatures.DISCORD },
             SettingsPageId.LAST_FM,
             SettingsPageId.LISTEN_BRAINZ,
             SettingsPageId.DEVICE_CONNECT.takeIf { host.deviceConnect != null },
-            SettingsPageId.LISTEN_TOGETHER.takeIf { host.listenTogetherManager != null || host.onOpenListenTogether != null },
+            SettingsPageId.LISTEN_TOGETHER.takeIf { SirenFeatures.LISTEN_TOGETHER && (host.listenTogetherManager != null || host.onOpenListenTogether != null) },
         ).toTypedArray(),
     )
     return builder.build()

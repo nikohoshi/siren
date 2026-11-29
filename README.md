@@ -44,6 +44,12 @@ Thanks to the Metrolist contributors, whose work this is built on.
 
 This project was built with the help of [Claude](https://claude.ai) (Anthropic).
 
+## Privacy and third-party services
+
+SIREN has no analytics, ads or crash reporting, and Nikohoshi runs no server that receives your data. See the [privacy page](https://nikohoshi.com/siren/privacy).
+
+Three Metrolist features that depend on other people's services are **switched off** in SIREN: Discord integration (it used Metrolist's Discord application), Listen Together (it used a community server) and crash reporting (it sent reports to Metrolist's Sentry project). The code is still here; the switches are in `SirenFeatures.kt`.
+
 ## Disclaimer
 
 SIREN is an independent project. It is not affiliated with or endorsed by YouTube, Google, Spotify, Apple Music, Deezer, Tidal or Amazon Music; their names are trademarks of their owners.

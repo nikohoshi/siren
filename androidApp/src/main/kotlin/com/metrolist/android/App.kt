@@ -58,6 +58,7 @@ import com.metrolist.android.widget.RecognizerWidgetReceiver
 import com.metrolist.android.widget.RecognizerWidgets
 import com.metrolist.android.widget.TurntableWidgetReceiver
 import com.metrolist.android.widget.WidgetThemeConfig
+import com.metrolist.shared.SirenFeatures
 import com.metrolist.shared.api.lastfm.LastFM
 import com.metrolist.shared.api.lastfm.LastFmGalleryBrowser
 import com.metrolist.shared.auth.AuthManager
@@ -363,6 +364,9 @@ class App :
     }
 
     private fun migrateCleartextIntegrations() {
+        if (!SirenFeatures.LISTEN_TOGETHER) Settings.shared.listenTogetherEnabled = false
+        if (!SirenFeatures.DISCORD) Settings.shared.enableDiscordIntegration = false
+        if (!SirenFeatures.CRASH_REPORTING) Settings.shared.sentryEnabled = false
         if (!isAllowedListenTogetherServerUrl(Settings.shared.listenTogetherServerUrl)) {
             Settings.shared.listenTogetherServerUrl = Settings.DEFAULT_LISTEN_TOGETHER_SERVER_URL
         }

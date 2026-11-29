@@ -225,7 +225,7 @@ val bundledLanguageTags =
         .also { require(it.isNotEmpty()) { "No bundled language resources were found" } }
 
 sentry {
-    includeProguardMapping.set(true)
+    includeProguardMapping.set(false) // Siren: nothing is uploaded to Metrolist's Sentry
     includeSourceContext.set(sentryAuthToken.isPresent)
     autoUploadSourceContext.set(sentryAuthToken.isPresent)
     autoUploadProguardMapping.set(sentryAuthToken.isPresent)
@@ -246,6 +246,8 @@ sentry {
     projectName.set("metrolist-kmp")
     authToken.set(sentryAuthToken)
 }
+
+tasks.configureEach { if (name.startsWith("uploadSentry") || name.startsWith("sentryUpload")) enabled = false }
 
 android {
     namespace = "com.metrolist.android"

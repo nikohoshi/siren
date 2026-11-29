@@ -1,3 +1,6 @@
+> [!NOTE]
+> This is the original README of [Metrolist](https://github.com/MetrolistGroup/Metrolist), kept here for attribution under the GPL. The statements, links and donation addresses below belong to the Metrolist project, not to SIREN. See [README.md](README.md) for SIREN.
+
 <div style="display: flex; gap: 1rem;">
   <img src="fastlane/metadata/android/en-US/images/icon.png" alt="Metrolist app icon" width="200" height="200" />
   <div>
