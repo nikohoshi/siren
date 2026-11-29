@@ -554,19 +554,13 @@ class LibraryViewModel(
                             throw e
                         } catch (_: Exception) {
                         }
+                        // Siren: always fetch the songs of every saved playlist so the Songs tab and Explore
+                        // show them without opening each playlist (complete playlists are skipped).
                         database?.let { db ->
-                            val hasDownloads =
-                                downloadedSongIds?.first()?.isNotEmpty()
-                                    ?: db
-                                        .dao()
-                                        .cachedAudioIdsByKind("DOWNLOAD")
-                                        .first()
-                                        .isNotEmpty()
-                            if (hasDownloads) {
-                                db.repairRemotePlaylistMembership(repository, musicItems.filterIsInstance<PlaylistItem>()) {
-                                    generation == refreshGeneration && currentLibraryAccountKey() == accountKey
-                                }
+                            db.repairRemotePlaylistMembership(repository, musicItems.filterIsInstance<PlaylistItem>()) {
+                                generation == refreshGeneration && currentLibraryAccountKey() == accountKey
                             }
+                            localReloads.trySend(Unit)
                         }
                     }
             } catch (e: CancellationException) {

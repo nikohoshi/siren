@@ -179,7 +179,7 @@ fun SirenAlbumExplore(albums: List<com.metrolist.shared.model.YTItem>, currentTi
                     .graphicsLayer { scaleX = sc; scaleY = sc; alpha = maxOf(0.45f, 1f - dist / 620f) }
                     // Siren: bokeh, the further from the focused song the softer it gets
                     .then(if (isFocus) Modifier else Modifier.blur(minOf(7f, dist / 45f).dp))
-                    .clip(itemShape).clickable { if (isFocus) onOpen(a) else centreOn(i) },
+                    .clip(itemShape).clickable { if (!isFocus) centreOn(i); onOpen(a) },   // Siren: one tap plays
             ) {
                 AsyncImage(a.thumbnail, a.title, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize(),
                     colorFilter = if (isFocus || a.title == currentTitle) null else ColorFilter.colorMatrix(grey))
