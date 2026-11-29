@@ -1,6 +1,31 @@
-# SIREN
+<p align="center">
+  <img src="assets/siren/banner.svg" alt="SIREN" width="100%">
+</p>
+
+<p align="center">
+  <b>Music that feels like spinning a record. Dark, calm, yours.</b>
+</p>
+
+<p align="center">
+  <a href="https://nikohoshi.com/siren"><img src="https://img.shields.io/badge/Download-APK-C1121F?style=for-the-badge" alt="Download APK"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-0A0A0A?style=for-the-badge" alt="GPL-3.0"></a>
+  <img src="https://img.shields.io/badge/Android-7.0%2B-0A0A0A?style=for-the-badge" alt="Android 7.0+">
+</p>
 
 A music app for Android with a spinning vinyl **Deck**, a draggable **Library Explore** grid, playlist import from many platforms and a glass mini player.
+
+<p align="center">
+  <img src="assets/siren/screen-deck.jpg" alt="Vinyl Deck player" width="30%">
+  <img src="assets/siren/screen-explore.jpg" alt="Library Explore grid" width="30%">
+  <img src="assets/siren/screen-import.jpg" alt="Playlist import" width="30%">
+</p>
+
+## Features
+
+- **Deck vinyl:** a record that spins with the song, lyrics underneath, shuffle, queue and repeat under your thumb
+- **Library Explore:** your collection on a diamond grid you can drag in any direction
+- **Playlist import:** bring playlists from Spotify, Apple Music, Deezer, Tidal, Amazon Music or a file
+- **Glass mini player** that floats above every screen
 
 Website and download: **https://nikohoshi.com/siren**
 
