@@ -15,9 +15,8 @@
 A music app for Android with a spinning vinyl **Deck**, a draggable **Library Explore** grid, playlist import from many platforms and a glass mini player.
 
 <p align="center">
-  <img src="assets/siren/screen-deck.jpg" alt="Vinyl Deck player" width="30%">
-  <img src="assets/siren/screen-explore.jpg" alt="Library Explore grid" width="30%">
-  <img src="assets/siren/screen-import.jpg" alt="Playlist import" width="30%">
+  <img src="assets/siren/screen-deck.jpg" alt="Vinyl Deck player" width="38%">
+  <img src="assets/siren/screen-explore.jpg" alt="Library Explore grid" width="38%">
 </p>
 
 ## Features
