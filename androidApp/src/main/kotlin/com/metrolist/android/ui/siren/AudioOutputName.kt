@@ -83,6 +83,14 @@ fun rememberSirenVolume(): com.metrolist.shared.ui.player.SirenVolume {
             toggleMute = { adjust(AudioManager.ADJUST_TOGGLE_MUTE) },
             up = { adjust(AudioManager.ADJUST_RAISE) },
             down = { adjust(AudioManager.ADJUST_LOWER) },
+            level = {
+                val max = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
+                audio.getStreamVolume(AudioManager.STREAM_MUSIC).toFloat() / max
+            },
+            setLevel = { f ->
+                val max = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
+                audio.setStreamVolume(AudioManager.STREAM_MUSIC, (f * max).toInt().coerceIn(0, max), 0)
+            },
         )
     }
 }

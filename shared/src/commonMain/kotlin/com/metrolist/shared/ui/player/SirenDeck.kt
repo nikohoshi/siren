@@ -117,7 +117,15 @@ private enum class WheelMode { NONE, BROWSE, SCRUB, SEEK }
 val LocalSirenAudioOutput = androidx.compose.runtime.compositionLocalOf { "" }
 
 /** Music volume actions for the output icon (mute toggle, up, down), provided by the platform shell. */
-class SirenVolume(val isMuted: () -> Boolean = { false }, val toggleMute: () -> Unit = {}, val up: () -> Unit = {}, val down: () -> Unit = {})
+class SirenVolume(
+    val isMuted: () -> Boolean = { false },
+    val toggleMute: () -> Unit = {},
+    val up: () -> Unit = {},
+    val down: () -> Unit = {},
+    /** 0..1 music volume */
+    val level: () -> Float = { 0.5f },
+    val setLevel: (Float) -> Unit = {},
+)
 val LocalSirenVolume = androidx.compose.runtime.staticCompositionLocalOf { SirenVolume() }
 
 /** App-wide animated ground (topography), drawn by the platform shell; null = static fallback. */
@@ -216,8 +224,7 @@ fun SirenDeck(
                     Box(Modifier.size(32.dp).clip(CircleShape).clickable { vol.toggleMute(); muted = vol.isMuted() }, contentAlignment = Alignment.CenterStart) {
                         OutputIcon(speaker = LocalSirenAudioOutput.current == "Speaker", muted = muted, modifier = Modifier.size(18.dp, 14.dp))
                     }
-                    Text("−", color = Mute, fontSize = 16.sp, modifier = Modifier.clip(CircleShape).clickable { vol.down(); muted = vol.isMuted() }.padding(horizontal = 10.dp, vertical = 4.dp))
-                    Text("+", color = Mute, fontSize = 16.sp, modifier = Modifier.clip(CircleShape).clickable { vol.up(); muted = vol.isMuted() }.padding(horizontal = 10.dp, vertical = 4.dp))
+                    VolumeSlider(vol, onChanged = { muted = vol.isMuted() }, modifier = Modifier.padding(start = 6.dp).width(96.dp).height(24.dp))
                 }
                 Text(if (mode == WheelMode.SEEK) "${fmt(shownMs)} / ${fmt(dur)}" else fmt(dur - shownMs).let { "-$it" }, color = Mute, fontSize = 10.sp)
             }
@@ -711,4 +718,27 @@ private fun PhysicalPlayButton(playing: Boolean, modifier: Modifier, onClick: ()
             },
         contentAlignment = Alignment.Center,
     ) { IconCanvas(Modifier.size(36.dp).graphicsLayer { translationY = (1f - depth) * 1.5f }) { if (playing) pauseIcon(it) else playIcon(it) } }
+}
+
+/** Thin music-volume slider (drag or tap); polls the system level so hardware keys are reflected too. */
+@Composable
+private fun VolumeSlider(vol: SirenVolume, onChanged: () -> Unit, modifier: Modifier) {
+    var level by remember { mutableFloatStateOf(vol.level()) }
+    LaunchedEffect(vol) { while (true) { level = vol.level(); delay(800) } }
+    fun set(x: Float, w: Float) {
+        level = (x / w).coerceIn(0f, 1f)
+        vol.setLevel(level)
+        onChanged()
+    }
+    Canvas(
+        modifier
+            .pointerInput(vol) { detectTapGestures { o -> set(o.x, size.width.toFloat()) } }
+            .pointerInput(vol) { detectHorizontalDragGestures { ch, _ -> ch.consume(); set(ch.position.x, size.width.toFloat()) } },
+    ) {
+        val y = size.height / 2f
+        val x = size.width * level
+        drawLine(Color.White.copy(alpha = 0.18f), Offset(0f, y), Offset(size.width, y), 2.dp.toPx(), StrokeCap.Round)
+        drawLine(Mute, Offset(0f, y), Offset(x, y), 2.dp.toPx(), StrokeCap.Round)
+        drawCircle(Paper, 5.dp.toPx(), Offset(x, y))
+    }
 }

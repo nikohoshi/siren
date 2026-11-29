@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Siren v2: S-wave mark on ink, with a monochrome layer for Android themed icons. -->
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
-    <background android:drawable="@drawable/app_icon_arctic_haze_background" />
-    <foreground android:drawable="@drawable/app_icon_arctic_haze_adaptive_foreground" />
-    <monochrome android:drawable="@drawable/ic_launcher_monochrome" />
+    <background android:drawable="@drawable/siren_icon_background" />
+    <foreground android:drawable="@drawable/siren_icon_foreground" />
+    <monochrome android:drawable="@drawable/siren_icon_monochrome" />
 </adaptive-icon>

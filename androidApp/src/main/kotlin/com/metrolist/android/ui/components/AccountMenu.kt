@@ -53,6 +53,7 @@ fun AccountMenu(
     onNavigateToHistory: (() -> Unit)? = null,
     onNavigateToStatistics: () -> Unit,
     onNavigateToIntegrations: () -> Unit,
+    onNavigateToImport: (() -> Unit)? = null,
     onNavigateToSettings: () -> Unit,
     onLogout: () -> Unit,
 ) {
@@ -105,6 +106,7 @@ fun AccountMenu(
             onNavigateToHistory?.let { MenuRow("History") { go(it) } }
             MenuRow("Statistics") { go(onNavigateToStatistics) }
             MenuRow("Integrations") { go(onNavigateToIntegrations) }
+            onNavigateToImport?.let { MenuRow("Import playlists") { go(it) } }
             MenuRow("Settings") { go(onNavigateToSettings) }
             Divider()
             if (signedIn) {

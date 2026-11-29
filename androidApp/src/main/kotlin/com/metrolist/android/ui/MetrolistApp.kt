@@ -473,19 +473,13 @@ fun MetrolistApp(
             .collectAsState()
             .value
             .takeIf { songArtworkColorsEnabled }
+    // Siren v2: one fixed look on every install; old theme / Material You / artwork-colour settings no longer apply
     MetrolistTheme(
-        darkTheme = darkTheme,
-        dynamicColor = materialYouEnabled && hasDynamicColorSdk && artworkSeedColor == null,
-        themeColor =
-            resolveThemeSeedColor(
-                materialYouEnabled = materialYouEnabled,
-                songArtworkColorsEnabled = songArtworkColorsEnabled,
-                selectedThemeColor = Settings.shared.selectedThemeColor,
-                artworkSeedColor = artworkSeedColor,
-            ),
-        pureBlack = pureBlack,
+        darkTheme = true,
+        dynamicColor = false,
+        themeColor = com.metrolist.shared.ui.theme.DefaultThemeColor,
+        pureBlack = true,
     ) {
-        val sirenContour = painterResource(R.drawable.siren_bg_contour)
         val appBackground = MaterialTheme.colorScheme.surface  // Siren: pure-black mode already maps surface to Ink
         val horizontalSystemBars = WindowInsets.navigationBars.union(WindowInsets.displayCutout)
         val playerBackgroundOpaque = MaterialTheme.colorScheme.surfaceContainer.alpha == 1f
@@ -1048,6 +1042,7 @@ fun MetrolistApp(
                                 },
                             onNavigateToStatistics = { navigator.navigate(Screen.Statistics) },
                             onNavigateToIntegrations = { navigator.navigate(Screen.Integrations) },
+                            onNavigateToImport = { navigator.navigate(Screen.PlaylistImport) },
                             onNavigateToSettings = { navigator.navigate(Screen.Settings) },
                             onLogout = {
                                 coroutineScope.launch {
@@ -1076,16 +1071,7 @@ fun MetrolistApp(
                         val right = horizontalSystemBars.getRight(this, layoutDirection).toFloat()
                         if (left > 0f) drawRect(appBackground, size = Size(left, size.height))
                         if (right > 0f) drawRect(appBackground, topLeft = Offset(size.width - right, 0f), size = Size(right, size.height))
-                    }.drawWithContent {
-                        drawContent()
-                        // Siren: the faint official contour as a texture over every screen; touches pass through.
-                        val pattern = sirenContour.intrinsicSize
-                        val scale = maxOf(size.width / pattern.width, size.height / pattern.height)
-                        val drawSize = Size(pattern.width * scale, pattern.height * scale)
-                        translate((size.width - drawSize.width) / 2f, (size.height - drawSize.height) / 2f) {
-                            with(sirenContour) { draw(drawSize, alpha = 0.3f) }   // subtle: user found the full-strength texture busy
-                        }
-                    },
+                    }.then(Modifier), // Siren v2: the old static contour overlay is gone; the animated topography is the only ground
             ) {
                 DesktopCaptionBar(
                     enabled = hasDesktopCaption,
@@ -2894,6 +2880,7 @@ fun getEntryProvider(
                     onContent = { navigator.navigate(Screen.SettingsPage(com.metrolist.shared.ui.settings.SettingsPageId.CONTENT)) },
                     onStorage = { navigator.navigate(Screen.SettingsPage(com.metrolist.shared.ui.settings.SettingsPageId.STORAGE)) },
                     onBackup = { navigator.navigate(Screen.BackupRestore) },
+                    onImport = { navigator.navigate(Screen.PlaylistImport) },
                     onAbout = { navigator.navigate(Screen.About) },
                     onAdvanced = { advanced = true },
                     bottomPadding = 24.dp,

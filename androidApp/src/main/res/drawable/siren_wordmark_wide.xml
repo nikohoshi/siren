@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Siren v2 wordmark: wide geometric "SIREN", single even stroke, Paper on transparent. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="121dp" android:height="20dp"
+    android:viewportWidth="302" android:viewportHeight="50">
+    <path
+        android:strokeColor="#F3F2EE"
+        android:strokeWidth="4.5"
+        android:strokeLineCap="butt"
+        android:strokeLineJoin="miter"
+        android:pathData="M56,6 L14,6 Q4,6 4,15.5 Q4,25 14,25 L46,25 Q56,25 56,34.5 Q56,44 46,44 L2,44
+            M76,4 L76,46
+            M98,46 L98,6 L140,6 Q150,6 150,15.5 Q150,25 140,25 L98,25 M126,25 L152,46
+            M226,6 L174,6 L174,44 L226,44 M174,25 L218,25
+            M248,46 L248,6 L296,44 L296,4" />
+</vector>

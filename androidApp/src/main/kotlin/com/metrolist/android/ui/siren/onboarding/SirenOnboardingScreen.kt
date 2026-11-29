@@ -30,6 +30,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.metrolist.android.onboarding.OnboardingDestination
+import com.metrolist.android.ui.siren.sirenTopography
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.siren_logo
 import com.metrolist.shared.settings.Settings
@@ -62,20 +63,27 @@ internal fun SirenOnboardingScreen(onComplete: (OnboardingDestination) -> Unit) 
 
     Box(Modifier.fillMaxSize()) {
         Box(Modifier.fillMaxSize().sirenBackdropSource(backdrop)) {
-            SirenAmbientBackdrop()
-            Image(
-                painterResource(Res.drawable.siren_logo),
-                contentDescription = "SIREN",
-                modifier = Modifier.align(Alignment.Center).padding(bottom = 140.dp).size(168.dp),
-            )
+            Box(Modifier.fillMaxSize().sirenTopography())
+            // S-wave mark, wordmark, label (brand board layout)
+            Column(Modifier.align(Alignment.Center).padding(bottom = 140.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Image(
+                    androidx.compose.ui.res.painterResource(com.metrolist.android.R.drawable.siren_icon_foreground),
+                    contentDescription = null,
+                    modifier = Modifier.size(200.dp),
+                )
+                Image(
+                    androidx.compose.ui.res.painterResource(com.metrolist.android.R.drawable.siren_wordmark_wide),
+                    contentDescription = "SIREN",
+                    modifier = Modifier.height(24.dp),
+                )
+                Text("by Nikohoshi", color = SirenTokens.TextSecondary, fontSize = 12.sp, letterSpacing = 2.sp, modifier = Modifier.padding(top = 12.dp))
+            }
         }
         Column(
             Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 32.dp, vertical = 56.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            Text("by Nikohoshi", color = SirenTokens.TextSecondary, fontSize = 12.sp, letterSpacing = 2.sp)
-            Spacer(Modifier.height(28.dp))
             GlassButton("Connect YouTube Music", Color.White, backdrop) { go(OnboardingDestination.LOGIN) }
             GlassButton("Start listening", Color.White, backdrop) { go(OnboardingDestination.HOME) }
             Text(

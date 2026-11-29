@@ -8,6 +8,7 @@ import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.ui.zIndex
 import androidx.compose.ui.draw.shadow
 import androidx.compose.foundation.Canvas
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Spacer
@@ -70,6 +71,10 @@ object SirenLibraryState {
     var surprise by mutableStateOf(0)
     var onSearch: () -> Unit = {}
     var searchOpen by mutableStateOf(false)
+    /** Playlists actions, published by the Library screen for the top-bar icons. */
+    var autos by mutableStateOf<List<LibraryAutoPlaylist>>(emptyList())
+    var onAuto: (String) -> Unit = {}
+    var onAdd: (() -> Unit)? = null
 }
 
 /** One button language: no containers. Text tabs (active = bright + bold) and plain icons, 40 dp touch targets. */
@@ -127,6 +132,33 @@ fun SirenLibraryTopChips() {
                 SirenGlassCircle({ SirenLibraryState.onSearch() }) {
                     Icon(if (SirenLibraryState.searchOpen) MetrolistIcons.Default.Close else MetrolistIcons.Default.Search, contentDescription = "Search", tint = Bone, modifier = Modifier.size(20.dp))
                 }
+            }
+        } else if (SirenLibraryState.filter == LibraryFilter.PLAYLISTS) {
+            // Playlists actions as icons in the same row: filter menu, Top 100, new playlist
+            val autos = SirenLibraryState.autos
+            Box {
+                var open by remember { mutableStateOf(false) }
+                SirenGlassCircle({ open = true }) { FilterIcon(Modifier.size(18.dp)) }
+                androidx.compose.material3.DropdownMenu(
+                    expanded = open,
+                    onDismissRequest = { open = false },
+                    containerColor = Color(0xE60A0A0A),
+                    shape = RoundedCornerShape(16.dp),
+                ) {
+                    autos.filter { it.type != "top100" }.forEach { a ->
+                        androidx.compose.material3.DropdownMenuItem(
+                            text = { Text(a.title, fontSize = 14.sp, color = Bone) },
+                            leadingIcon = { Icon(a.icon, null, tint = Bone, modifier = Modifier.size(18.dp)) },
+                            onClick = { open = false; SirenLibraryState.onAuto(a.type) },
+                        )
+                    }
+                }
+            }
+            autos.firstOrNull { it.type == "top100" }?.let { top ->
+                SirenGlassCircle({ SirenLibraryState.onAuto("top100") }) { Icon(top.icon, top.title, tint = Bone, modifier = Modifier.size(20.dp)) }
+            }
+            SirenLibraryState.onAdd?.let { add ->
+                SirenGlassCircle(add) { Icon(MetrolistIcons.Default.Add, "New playlist", tint = Bone, modifier = Modifier.size(22.dp)) }
             }
         }
     }
@@ -261,3 +293,14 @@ object SirenPlaylistCovers {
 /** YouTube system playlists already reachable from the Playlists "Filter" menu. */
 val SirenSystemPlaylistIds = setOf("LM", "VLLM", "SE", "VLSE")
 val SirenSystemPlaylistTitles = setOf("liked music", "liked songs", "episodes for later")
+
+/** Filter glyph: three lines narrowing downward. */
+@Composable
+private fun FilterIcon(modifier: Modifier) {
+    Canvas(modifier) {
+        val w = size.width; val h = size.height; val s = 1.8.dp.toPx()
+        drawLine(Bone, Offset(0f, h * 0.2f), Offset(w, h * 0.2f), s, StrokeCap.Round)
+        drawLine(Bone, Offset(w * 0.2f, h * 0.5f), Offset(w * 0.8f, h * 0.5f), s, StrokeCap.Round)
+        drawLine(Bone, Offset(w * 0.38f, h * 0.8f), Offset(w * 0.62f, h * 0.8f), s, StrokeCap.Round)
+    }
+}

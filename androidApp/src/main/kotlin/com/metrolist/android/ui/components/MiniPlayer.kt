@@ -637,9 +637,9 @@ internal fun MiniPlayerCard(
     val isTv = LocalIsTv.current
     val artworkUrl = currentSong.previewThumbnailUrl
     val useBlurMiniPlayer =
-        Settings.shared.miniPlayerBackgroundStyle == "BLURRED_ARTWORK" && artworkUrl != null
+        false   // Siren v2: the glass capsule draws its own background
     val useGradientMiniPlayer =
-        Settings.shared.miniPlayerBackgroundStyle == "GRADIENT" && artworkUrl != null
+        false   // Siren v2: the glass capsule tints itself from the artwork
     val useSolidBlackMiniPlayer = Settings.shared.miniPlayerBackgroundStyle == "SOLID_BLACK"
     val context = LocalContext.current
     var gradientColors by remember(artworkUrl) { mutableStateOf<List<Color>>(emptyList()) }
@@ -649,7 +649,7 @@ internal fun MiniPlayerCard(
         } else if (active) {
             gradientColors =
                 try {
-                    PlayerColorExtractor.extractColors(context, context.imageLoader, artworkUrl, Color.Black)?.gradient.orEmpty()
+                    PlayerColorExtractor.extractColors(context, context.imageLoader, artworkUrl ?: return@LaunchedEffect, Color.Black)?.gradient.orEmpty()
                 } catch (error: CancellationException) {
                     throw error
                 } catch (_: Exception) {
@@ -937,7 +937,7 @@ private fun MiniPlayerContent(
     videoPlayer: androidx.media3.common.Player?,
     showVideo: Boolean,
 ) {
-    if (useDesktopLayout) {
+    if (useDesktopLayout && isListenTogetherGuest) {   // Siren v2: capsule everywhere else
         DesktopMiniPlayerContent(
             song = currentSong,
             isPlaying = isPlaying,
@@ -983,7 +983,7 @@ private fun MiniPlayerContent(
                 )
             },
         )
-    } else if (!isListenTogetherGuest && !showVideo) {
+    } else if (!isListenTogetherGuest) {   // Siren v2: capsule even in video mode (shows the artwork)
         // Siren: one mini player look for every style, a small Deck
         SirenMiniPlayerContent(
             title = currentSong.title,

@@ -254,9 +254,10 @@ fun LibraryScreen(
             )
         }
 
-    BackHandler(enabled = rootActive && selectedFilter != null) {
-        selectedFilter = null
-        Settings.shared.libraryFilter = LibraryFilterType.ALL
+    // Siren v2: no "All" view (Songs / Playlists only), so Back must not drop the filter to null.
+    // A stale ALL / null from older installs is mapped back to Songs here.
+    androidx.compose.runtime.LaunchedEffect(selectedFilter) {
+        if (selectedFilter == null) selectedFilter = LibraryFilter.TRACKS
     }
     val gridFilter = selectedFilter?.let { LibraryFilterType.valueOf(it.name) } ?: LibraryFilterType.ALL
     val isGridView = Settings.shared.libraryGridView(gridFilter)

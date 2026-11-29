@@ -52,6 +52,7 @@ fun SirenSettingsScreen(
     onContent: () -> Unit,
     onStorage: () -> Unit,
     onBackup: () -> Unit,
+    onImport: () -> Unit,
     onAbout: () -> Unit,
     onAdvanced: () -> Unit,
     bottomPadding: androidx.compose.ui.unit.Dp,
@@ -81,6 +82,7 @@ fun SirenSettingsScreen(
                 listOf(
                     SirenSettingRow("Account", onClick = onAccount),
                     SirenSettingRow("Storage", onClick = onStorage),
+                    SirenSettingRow("Import playlists", "Spotify & more", onClick = onImport),
                     SirenSettingRow("Backup & restore", onClick = onBackup),
                 ),
             "SIREN" to

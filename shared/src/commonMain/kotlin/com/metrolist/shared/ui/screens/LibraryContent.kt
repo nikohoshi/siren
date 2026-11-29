@@ -733,7 +733,8 @@ private fun LibraryHeader(
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         // Siren: the chips moved to the app top bar; each tab keeps one menu bar
         if (selectedFilter == LibraryFilter.PLAYLISTS) {
-            SirenPlaylistsMenuBar(autos, onAuto, onAdd)
+            // Siren v2: the actions live in the top-bar row as icons
+            androidx.compose.runtime.SideEffect { SirenLibraryState.autos = autos; SirenLibraryState.onAuto = onAuto; SirenLibraryState.onAdd = onAdd }
         } else {
             // Siren v2: Songs actions (view toggle, search) live in the top bar row; no extra bar here
         }
