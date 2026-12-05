@@ -1,0 +1,41 @@
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Tag to release, e.g. v2.1.0"
+        required: true
+        default: "v2.1.0"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Download the signed APK
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          curl -fL -o Siren-release.apk "https://nikohoshi.com/siren/Siren-${VERSION}.apk"
+          ls -l Siren-release.apk
+
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          NOTES=".github/release-notes/${VERSION}.md"
+          if [ -f "$NOTES" ]; then
+            gh release create "$VERSION" --title "Siren ${VERSION#v}" --notes-file "$NOTES" Siren-release.apk
+          else
+            gh release create "$VERSION" --title "Siren ${VERSION#v}" --generate-notes Siren-release.apk
+          fi
