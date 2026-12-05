@@ -266,14 +266,14 @@ android {
         applicationId = "com.nikohoshi.siren"
         minSdk = 24
         targetSdk = 37
-        versionCode = 155
+        versionCode = 156
         versionName = appVersion
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables.useSupportLibrary = true
 
         buildConfigField("Long", "DISCORD_APP_ID", "1447278780795064401L")
-        buildConfigField("Boolean", "UPDATER_ENABLED", "false") // Siren: no Metrolist update feed
+        buildConfigField("Boolean", "UPDATER_ENABLED", "true") // Siren: in-app updates from github.com/nikohoshi/siren releases
         buildConfigField("String", "BUNDLED_LANGUAGE_TAGS", "\"${bundledLanguageTags.joinToString(",")}\"")
     }
 

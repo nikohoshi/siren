@@ -10,6 +10,7 @@ package com.metrolist.shared.ui.components
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -371,7 +372,7 @@ fun SongListItem(
                     artists = effectiveSong.artists,
                     onArtistClick = onArtistClick,
                     style = MaterialTheme.typography.bodySmall,
-                    modifier = Modifier.weight(1f, fill = false),
+                    modifier = Modifier.weight(1f, fill = false).basicMarquee(iterations = Int.MAX_VALUE),
                     clickable = clickableMetadata,
                     color = subtitleColor,
                     linkColor = linkColor,
@@ -437,7 +438,7 @@ fun ListItemTitle(
     ) {
         Text(
             text = text,
-            modifier = Modifier.weight(1f, fill = false),
+            modifier = Modifier.weight(1f, fill = false).basicMarquee(iterations = Int.MAX_VALUE),
             style = style,
             fontWeight = fontWeight,
             color = color,
